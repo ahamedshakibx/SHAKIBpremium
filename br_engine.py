@@ -3215,10 +3215,10 @@ TOKEN_CACHE_TTL = 14400
 
 START_MATCH_INTERVAL    = 0.05
 NEW_MATCH_DELAY         = 0.05     # LW FLOW style: 6s offline -> reload token -> next match
-MAX_CONCURRENT_MATCHES  = int(os.environ.get('MAX_CONCURRENT_MATCHES', '25'))  # 25 live slots: fast + avoids 50-socket wall
+MAX_CONCURRENT_MATCHES  = int(os.environ.get('MAX_CONCURRENT_MATCHES', '40'))  # 40 live slots: high speed + below 50-socket wall
 MAX_MATCHES_PER_BOT     = int(os.environ.get('MAX_MATCHES_PER_BOT', '500'))
-MAX_MATCH_DURATION      = int(os.environ.get('MAX_MATCH_DURATION', '1200'))   # 20m cap so matches finish naturally for max glory
-MATCH_IDLE_TIMEOUT      = 15.0  # keep UDP alive until match completes & server awards EXP/Glory
+MAX_MATCH_DURATION      = int(os.environ.get('MAX_MATCH_DURATION', '720'))    # 12m cap: enough for natural finish + faster slot turnover
+MATCH_IDLE_TIMEOUT      = 10.0  # fast recycle once server stops sending packets
 EXP_REFRESH_INTERVAL    = 30.0
 EXP_REFRESH_AFTER_MATCH_DELAY = 4.0
 MAX_CONSECUTIVE_PARSE_FAILURES = 5
