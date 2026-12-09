@@ -3211,18 +3211,17 @@ DEVICES_FILE = os.path.join(CURRENT_DIR, "devices.json")
 CLAN_STATE_FILE = os.path.join(CURRENT_DIR, "clan_state.json")
 GLORY_FILE = os.path.join(CURRENT_DIR, "glory.json")
 TEAMS_DIR = os.path.join(CURRENT_DIR, "teams")
-TOKEN_CACHE_TTL = 14400
+TOKEN_CACHE_TTL = 1200
 
 START_MATCH_INTERVAL    = 0.05
 NEW_MATCH_DELAY         = 0.05     # LW FLOW style: 6s offline -> reload token -> next match
-MAX_CONCURRENT_MATCHES  = int(os.environ.get('MAX_CONCURRENT_MATCHES', '40'))  # 40 live slots: high speed + below 50-socket wall
-MAX_MATCHES_PER_BOT     = int(os.environ.get('MAX_MATCHES_PER_BOT', '500'))
-MAX_MATCH_DURATION      = int(os.environ.get('MAX_MATCH_DURATION', '720'))    # 12m cap: enough for natural finish + faster slot turnover
-MATCH_IDLE_TIMEOUT      = 10.0  # fast recycle once server stops sending packets
+MAX_CONCURRENT_MATCHES  = 0       # 0 = unlimited, no cap at all
+MAX_MATCH_DURATION      = 1500    # 25m max safety cap per UDP match
+MATCH_IDLE_TIMEOUT      = 20.0  # keep UDP alive until match completes & server awards EXP/Glory
 EXP_REFRESH_INTERVAL    = 30.0
 EXP_REFRESH_AFTER_MATCH_DELAY = 4.0
 MAX_CONSECUTIVE_PARSE_FAILURES = 5
-NON_MATCH_RECONNECT_DELAY      = 0.2
+NON_MATCH_RECONNECT_DELAY      = 0.5
 
 #  Only Battle Royale
 BR_MODE_ID             = 1
@@ -3276,14 +3275,14 @@ CLAN_ID                 = ""         #  menu se clan UID
 CLAN_STATE_FILE         = "clan_state.json"
 AUTO_JOIN_CLAN          = False
 TEAM_PEER_WAIT_TIMEOUT  = 15.0
-TEAM_CREATE_WAIT        = 0.35
-TEAM_INVITE_CYCLE_WAIT  = 0.35
+TEAM_CREATE_WAIT        = 1.0
+TEAM_INVITE_CYCLE_WAIT  = 1.0
 TEAM_INVITE_MAX_TIME    = 45.0
-TEAM_HEARTBEAT_INTERVAL = 1.0
+TEAM_HEARTBEAT_INTERVAL = 2.0
 TEAM_IDLE_ITERS_TEAM    = 340
-TEAM_MEMBER_START_DELAY = 0.8
-TEAM_FINAL_WAIT         = 0.3
-TEAM_READY_DELAY = 0.3
+TEAM_MEMBER_START_DELAY = 3.0
+TEAM_FINAL_WAIT         = 1.0
+TEAM_READY_DELAY = 1.0
 _accept_friend_request = True
 DEBUG_TEAM_PACKETS      = False      #  debug kam
 
@@ -6622,7 +6621,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         fresh = cache_get(f"tok_{current_account_data['auth_token'][:20]}")
                     if not fresh and current_account_data.get('account_id'):
                         fresh = cache_get(str(current_account_data['account_id']))
-                    if fresh and (time.time() - session_loaded_at) < TOKEN_CACHE_TTL:
+                    if fresh:
                         current_account_data = fresh
                         current_key = fresh['aes_ak']; current_iv = fresh['iv_i']
                         current_token = await build_tcp_startup_packet(
@@ -6900,8 +6899,6 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                     client_version=client_version, access_token=acc_tok,
                                     mode_id=mid, map_id=mp)
                                 match_index = await _inc_match(uid_str)
-                                if MAX_MATCHES_PER_BOT > 0 and match_index >= MAX_MATCHES_PER_BOT:
-                                    print_success(f"🏆 [TARGET REACHED] {uid_str} reached {match_index}/{MAX_MATCHES_PER_BOT} matches!")
                                 try: bot_state.increment_match_started()
                                 except Exception: pass
                                 total = await _get_total_match_count()
