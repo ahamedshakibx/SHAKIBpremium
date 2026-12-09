@@ -5279,8 +5279,16 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
             }
             for a in accounts
         ]
-        gid = save_team_file(clan_id, region, team_accounts, owner_username=owner_username, group_id=launch_id)
-        _prog(f"📦 [TEAM SAVED] Created Group {gid} ({len(accounts)} bots)")
+        # Split into 4-bot squads so each squad has its own independent team state
+        squad_gids = []
+        chunks = [team_accounts[k:k+4] for k in range(0, len(team_accounts), 4)]
+        for sq_idx, sq_accs in enumerate(chunks):
+            sub_lid = launch_id if (len(chunks) == 1 or not launch_id) else f"{launch_id}_sq{sq_idx + 1}"
+            sq_gid = save_team_file(clan_id, region, sq_accs, owner_username=owner_username, group_id=sub_lid)
+            for _ in sq_accs:
+                squad_gids.append(sq_gid)
+            _prog(f"📦 [SQUAD {sq_idx + 1}/{len(chunks)} SAVED] Group {sq_gid} ({len(sq_accs)} bots)")
+        gid = squad_gids[0] if squad_gids else save_team_file(clan_id, region, team_accounts, owner_username=owner_username, group_id=launch_id)
 
         # Pre-seed session cache with active tokens and real session keys (only when JWT exists)
         for a in accounts:
@@ -5339,6 +5347,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
         for i, a in enumerate(accounts):
             uid_s = str(a["uid"])
             acc_id_s = str(a.get("account_id") or uid_s)
+            bot_gid = squad_gids[i] if i < len(squad_gids) else gid
             bot_state.register_account(
                 uid=acc_id_s,
                 nickname=str(a.get("name") or a.get("nickname") or _REX_nick(uid_s)),
@@ -5348,14 +5357,14 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
                 likes=0,
                 token=a.get("jwt_token") or a.get("token"),
                 auth_uid=uid_s,
-                group_id=gid,
+                group_id=bot_gid,
                 clan_id=str(clan_id),
             )
             bot_state.update_status(acc_id_s, "CONNECTING", 0)
             task = asyncio.create_task(br_engine.account_loop_guest(
                 uid_s, a["password"],
                 region_override=region, clan_override=clan_id,
-                group_id=gid
+                group_id=bot_gid
             ))
             bot_state.account_workers[uid_s] = task
             _prog(f"   ✓ Bot worker {i+1}/{len(accounts)} active (UID: {a['uid']})")
@@ -5514,7 +5523,7 @@ async def api_create_team(request):
         count = int(body.get("count", 4))
         if bot_state.creating:
             return aiohttp.web.json_response({"ok": False, "error": "Creation already in progress"})
-        count = max(1, min(4, count))
+        count = max(1, min(49, count))
         asyncio.create_task(create_four_accounts(region, clan_id, count, "Shakib"))
         return aiohttp.web.json_response({"ok": True, "msg": f"Creating {count} RG bots for {region}..."})
     except Exception as e:
@@ -5730,7 +5739,7 @@ async def api_start_guild(request):
         return aiohttp.web.json_response({"ok": False, "error": "Not logged in"})
     body = await request.json()
     guild_id = str(body.get("clan_id") or body.get("guild_id", "")).strip()
-    count = int(body.get("count", 4))
+    count = max(1, min(49, int(body.get("count", 4))))
     region = str(body.get("region", "BD")).upper()
     if not guild_id:
         return aiohttp.web.json_response({"ok": False, "error": "Guild / Clan ID is required"})

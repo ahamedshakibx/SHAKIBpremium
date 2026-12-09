@@ -3215,9 +3215,9 @@ TOKEN_CACHE_TTL = 3600
 
 START_MATCH_INTERVAL    = 0.05
 NEW_MATCH_DELAY         = 0.05     # LW FLOW style: 6s offline -> reload token -> next match
-MAX_CONCURRENT_MATCHES  = 0       # 0 = unlimited, no cap at all
+MAX_CONCURRENT_MATCHES  = int(os.environ.get('MAX_CONCURRENT_MATCHES', '15'))  # 15 live slots prevents 50-socket stall
 MAX_MATCHES_PER_BOT     = int(os.environ.get('MAX_MATCHES_PER_BOT', '500'))
-MAX_MATCH_DURATION      = 1500    # 25m max safety cap per UDP match
+MAX_MATCH_DURATION      = int(os.environ.get('MAX_MATCH_DURATION', '360'))    # 6m cap for full survival glory + clean recycle
 MATCH_IDLE_TIMEOUT      = 15.0  # keep UDP alive until match completes & server awards EXP/Glory
 EXP_REFRESH_INTERVAL    = 30.0
 EXP_REFRESH_AFTER_MATCH_DELAY = 4.0
@@ -6622,7 +6622,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         fresh = cache_get(f"tok_{current_account_data['auth_token'][:20]}")
                     if not fresh and current_account_data.get('account_id'):
                         fresh = cache_get(str(current_account_data['account_id']))
-                    if fresh:
+                    if fresh and (time.time() - session_loaded_at) < TOKEN_CACHE_TTL:
                         current_account_data = fresh
                         current_key = fresh['aes_ak']; current_iv = fresh['iv_i']
                         current_token = await build_tcp_startup_packet(
