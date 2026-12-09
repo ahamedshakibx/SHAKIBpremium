@@ -33,7 +33,7 @@ except ImportError:
 from message_ids import MESSAGE_ID_TO_NAME
 def _REX_nick(uid_str):
     sup = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
-    return "REX" + str(uid_str)[-7:].translate(sup)
+    return "Shakib" + str(uid_str)[-6:].translate(sup)
 
 # === inline protobuf_patch ===
 import sys, types as _types
@@ -2236,8 +2236,8 @@ class Config:
     }
 
     BRAND = "RG"
-    PASSWORD_PREFIX = "REX"
-    NICK_PREFIX = "REX"
+    PASSWORD_PREFIX = "Shakib"
+    NICK_PREFIX = "Shakib"
 
 
 # Regional IP pools for authentic MajorLogin registration
@@ -2417,11 +2417,12 @@ def _save_device_entry(uid_key: str, device_id: str, client_ip: str, dev_tuple: 
         pass
 
 
-def generate_random_name(prefix: str = "REX") -> str:
-    clean_pfx = (prefix or "REX").strip().rstrip("_")
+def generate_random_name(prefix: str = "Shakib") -> str:
+    clean_pfx = (prefix or "Shakib").strip().rstrip("_")
     sup = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
-    suffix = "".join([str(__import__("random").randint(0,9)) for _ in range(7)]).translate(sup)
-    return f"{clean_pfx}{suffix}"
+    sfx_len = max(3, min(6, 12 - len(clean_pfx)))
+    suffix = "".join([str(__import__("random").randint(0,9)) for _ in range(sfx_len)]).translate(sup)
+    return f"{clean_pfx}{suffix}"[:12]
 
 
 def generate_password() -> str:
@@ -2824,7 +2825,7 @@ class AccountGenerator:
     def create_one(
         cls,
         region: str = "BD",
-        prefix: str = "REX",
+        prefix: str = "Shakib",
         session: Optional[requests.Session] = None,
         custom_password: Optional[str] = None,
         output_filename: Optional[str] = None,
@@ -3062,7 +3063,7 @@ class AccountGenerator:
         cls,
         count: int = 4,
         region: str = "BD",
-        prefix: str = "REX",
+        prefix: str = "Shakib",
         active_mode: bool = True,
         callback=None,
     ) -> List[Dict[str, Any]]:
@@ -3074,22 +3075,22 @@ class AccountGenerator:
             mode_label = "Active" if active_mode else "Non-Active"
             callback(f"🚀 Initializing RG {mode_label} Guest Generation ({count} accounts, Region: {region})...")
 
-        for idx in range(1, count + 1):
+        attempts = 0
+        max_attempts = max(count * 6, 12)
+        while len(results) < count and attempts < max_attempts:
+            attempts += 1
+            slot = len(results) + 1
             if callback:
-                callback(f"⌛ [Account {idx}/{count}] Generating guest credentials ({prefix}_)...")
+                callback(f"⌛ [Account {slot}/{count}] Generating guest credentials ({prefix}) [try {attempts}]...")
             acc = cls.create_one(region=region, prefix=prefix, active_mode=active_mode)
             if acc:
                 results.append(acc)
                 if callback:
-                    callback(f"✅ [Account {idx}/{count}] Created: {acc.get('name')} | UID: {acc.get('uid')} | Status: {acc.get('status')}")
+                    callback(f"✅ [Account {len(results)}/{count}] Created: {acc.get('name')} | UID: {acc.get('uid')} | Status: {acc.get('status')}")
             else:
                 if callback:
-                    callback(f"⚠️ [Account {idx}/{count}] Generation failed, retrying...")
-                retry_acc = cls.create_one(region=region, prefix=prefix, active_mode=active_mode)
-                if retry_acc:
-                    results.append(retry_acc)
-                    if callback:
-                        callback(f"✅ [Account {idx}/{count}] Created: {retry_acc.get('name')} | UID: {retry_acc.get('uid')}")
+                    callback(f"⚠️ [Account {slot}/{count}] Generation failed, retrying...")
+                time.sleep(0.4)
 
         if callback:
             callback(f"🎉 Generated {len(results)}/{count} RG accounts successfully.")
@@ -3102,7 +3103,7 @@ if __name__ == "__main__":
     print("=" * 60)
     def _print_cb(msg):
         print(f"[*] {msg}")
-    res = AccountGenerator.generate_batch(count=4, region="BD", prefix="REX", callback=_print_cb)
+    res = AccountGenerator.generate_batch(count=4, region="BD", prefix="Shakib", callback=_print_cb)
     print(f"\\nCompleted! Generated {len(res)} accounts.")
     for r in res:
         print(f"UID: {r['uid']} | Password: {r['password']} | Name: {r['name']}")
@@ -3377,7 +3378,7 @@ def _gen_veraddr():
     return Ver, Ob, LoginBp
 
 
-GEN_NAME_PREFIX = "REX"        #  naye accounts is prefix se banenge
+GEN_NAME_PREFIX = "Shakib"        #  naye accounts is prefix se banenge
 
 
 def _gen_name():
@@ -3601,11 +3602,15 @@ async def auto_generate_accounts(count=4):
         print_error(f"version config fail: {e}")
         return 0
     saved = 0
-    for i in range(count):
+    attempts = 0
+    max_attempts = max(count * 6, 12)
+    while saved < count and attempts < max_attempts:
+        attempts += 1
         try:
             Uid, Pwd, Nick, reg_ok = await loop.run_in_executor(None, _gen_one_account, Ver, Ob, Host)
         except Exception as e:
-            print_error(f"[{i+1}/{count}] err: {e}")
+            print_error(f"[{saved+1}/{count}] err: {e}")
+            await asyncio.sleep(0.4)
             continue
         print_success(f"UID => {Uid}")
         print_success(f"PASS => {Pwd}")
@@ -3614,7 +3619,8 @@ async def auto_generate_accounts(count=4):
             saved += 1
             _gen_save_account(str(Uid), str(Pwd))
         else:
-            print_error(f"[{i+1}/{count}] login fail")
+            print_error(f"[{saved+1}/{count}] login fail, retrying...")
+            await asyncio.sleep(0.4)
     print_success(f"GEN done: {saved}/{count} saved")
     return saved
 
