@@ -3215,8 +3215,8 @@ TOKEN_CACHE_TTL = 14400
 
 START_MATCH_INTERVAL    = 0.05
 NEW_MATCH_DELAY         = 0.05     # LW FLOW style: 6s offline -> reload token -> next match
-MAX_CONCURRENT_MATCHES  = int(os.environ.get('MAX_CONCURRENT_MATCHES', '40'))  # 40 live slots: high speed + below 50-socket wall
-MAX_MATCHES_PER_BOT     = int(os.environ.get('MAX_MATCHES_PER_BOT', '500'))
+MAX_CONCURRENT_MATCHES  = int(os.environ.get('MAX_CONCURRENT_MATCHES', '60'))  # 40 live slots: high speed + below 50-socket wall
+MAX_MATCHES_PER_BOT     = int(os.environ.get('MAX_MATCHES_PER_BOT', '2000'))
 MAX_MATCH_DURATION      = int(os.environ.get('MAX_MATCH_DURATION', '720'))    # 12m cap: enough for natural finish + faster slot turnover
 MATCH_IDLE_TIMEOUT      = 10.0  # fast recycle once server stops sending packets
 EXP_REFRESH_INTERVAL    = 30.0
@@ -6751,6 +6751,15 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         no_response_count = 0
                         continue
 
+                    _tgt_m = int(ts.get("target_matches") or 0)
+                    if _tgt_m > 0 and ts.get("bot_matches", {}).get(uid_str, 0) >= _tgt_m:
+                        if active == 0:
+                            print_success(f"🏁 [COMPLETE] {uid_str} finished all {_tgt_m} target matches.")
+                            try: bot_state.update_status(uid_str, "PAUSED", 0)
+                            except Exception: pass
+                            return "target_reached"
+                        await asyncio.sleep(2.0)
+                        continue
                     holding_max = (MAX_CONCURRENT_MATCHES > 0 and active >= MAX_CONCURRENT_MATCHES)
                     forming_team = (TEAM_MODE and await _team_member_count(ts=ts) < TEAM_SIZE)
                     if TEAM_MODE and not forming_team and ts.get("searching") and _search_started_at["t"] is None:
@@ -6900,7 +6909,11 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                     client_version=client_version, access_token=acc_tok,
                                     mode_id=mid, map_id=mp)
                                 match_index = await _inc_match(uid_str)
-                                if MAX_MATCHES_PER_BOT > 0 and match_index >= MAX_MATCHES_PER_BOT:
+                                ts.setdefault("bot_matches", {})[uid_str] = ts.get("bot_matches", {}).get(uid_str, 0) + 1
+                                _tgt = int(ts.get("target_matches") or 0)
+                                if _tgt > 0 and ts["bot_matches"][uid_str] >= _tgt:
+                                    print_success(f"🏆 [SQUAD TARGET REACHED] {uid_str} reached {ts['bot_matches'][uid_str]}/{_tgt} matches!")
+                                elif MAX_MATCHES_PER_BOT > 0 and match_index >= MAX_MATCHES_PER_BOT:
                                     print_success(f"🏆 [TARGET REACHED] {uid_str} reached {match_index}/{MAX_MATCHES_PER_BOT} matches!")
                                 try: bot_state.increment_match_started()
                                 except Exception: pass
@@ -7366,11 +7379,13 @@ async def run_account_worker(ad, label, group_id=None):
                 try: await t
                 except Exception: pass
 
-async def account_loop_guest(uid, password, region_override=None, clan_override=None, group_id=None):
+async def account_loop_guest(uid, password, region_override=None, clan_override=None, group_id=None, target_matches=0):
     global CLAN_ID, AUTO_JOIN_CLAN
     if clan_override:
         CLAN_ID = str(clan_override)
         AUTO_JOIN_CLAN = True
+    if group_id and int(target_matches or 0) > 0:
+        _get_team_state(group_id)["target_matches"] = int(target_matches)
     while True:
         try:
             print_info(f"[LOGIN] Guest {uid}...")
@@ -7400,7 +7415,9 @@ async def account_loop_guest(uid, password, region_override=None, clan_override=
                     token=ad.get('token'),
                     auth_uid=str(uid),
                 )
-            await run_account_worker(ad, uid, group_id=group_id)
+            _res = await run_account_worker(ad, uid, group_id=group_id)
+            if _res == "target_reached":
+                break
             print_warning(f"Session end {uid}, reconnect 3s")
             await asyncio.sleep(3)
         except asyncio.CancelledError:

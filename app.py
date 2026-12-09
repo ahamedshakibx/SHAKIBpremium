@@ -3719,6 +3719,8 @@ DEFAULT_SITE_SETTINGS = {
     "logo_url": "https://i.imghippo.com/files/PAQ2100Ml.png",
     "registration_enabled": True,
     "maintenance_mode": False,
+    "imghippo_api_key": "",
+    "max_concurrent_matches": 60,
 }
 
 def load_settings() -> dict:
@@ -5236,7 +5238,7 @@ async def account_loop_guest(uid: str, password: str, region_override: Optional[
 
 
 # ==================== FOUR-ACCOUNT SQUAD CREATION ====================
-async def create_four_accounts(region: str, clan_id: str, count: int = 4, password_prefix: str = "Shakib", owner_username: Optional[str] = None, launch_id: Optional[str] = None):
+async def create_four_accounts(region: str, clan_id: str, count: int = 4, password_prefix: str = "Shakib", owner_username: Optional[str] = None, launch_id: Optional[str] = None, custom_accounts: Optional[list] = None, target_matches: int = 0):
     bot_state.creating = True
     bot_state.create_progress = []
     bot_state.create_meta = {
@@ -5272,17 +5274,32 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
         bot_state.create_meta["stage_text"] = f"Generating accounts · 0 of {count}"
         loop = asyncio.get_running_loop()
 
-        # Generate accounts via AccountGenerator in executor (Active mode: Level 2, 48 EXP)
-        accounts = await loop.run_in_executor(
-            None,
-            lambda: AccountGenerator.generate_batch(
-                count=count,
-                region=region,
-                prefix="Sʜᴀᴋɪʙ",
-                active_mode=True,
-                callback=_prog
+        if custom_accounts and isinstance(custom_accounts, list) and len(custom_accounts) > 0:
+            _prog(f"📂 Loading {len(custom_accounts)} custom .dat guest accounts...")
+            accounts = [
+                {
+                    "uid": str(ca.get("uid", "")).strip(),
+                    "password": str(ca.get("password", "")).strip(),
+                    "account_id": str(ca.get("account_id") or ca.get("uid") or "").strip(),
+                    "name": str(ca.get("name") or _REX_nick(str(ca.get("uid", "")))),
+                    "level": int(ca.get("level") or 2),
+                    "exp": int(ca.get("exp") or 48),
+                }
+                for ca in custom_accounts
+                if str(ca.get("uid", "")).strip() and str(ca.get("password", "")).strip()
+            ]
+        else:
+            # Generate accounts via AccountGenerator in executor (Active mode: Level 2, 48 EXP)
+            accounts = await loop.run_in_executor(
+                None,
+                lambda: AccountGenerator.generate_batch(
+                    count=count,
+                    region=region,
+                    prefix="Sʜᴀᴋɪʙ",
+                    active_mode=True,
+                    callback=_prog
+                )
             )
-        )
 
         if not accounts:
             _prog("❌ Account generation failed. Please try again.")
@@ -5395,7 +5412,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
             task = asyncio.create_task(br_engine.account_loop_guest(
                 uid_s, a["password"],
                 region_override=region, clan_override=clan_id,
-                group_id=bot_gid
+                group_id=bot_gid, target_matches=int(target_matches or 0)
             ))
             bot_state.account_workers[uid_s] = task
             _prog(f"   ✓ Bot worker {i+1}/{len(accounts)} active (UID: {a['uid']})")
@@ -5746,6 +5763,7 @@ async def api_me(request):
         "is_admin": s.get("is_admin", False),
         "credits": user_rec.get("credits", 0),
         "guilds": user_rec.get("guilds", []),
+        "avatar_url": user_rec.get("avatar_url", ""),
     })
 
 
@@ -5774,7 +5792,17 @@ async def api_start_guild(request):
         return aiohttp.web.json_response({"ok": False, "error": "Not logged in"})
     body = await request.json()
     guild_id = str(body.get("clan_id") or body.get("guild_id", "")).strip()
-    count = max(1, min(49, int(body.get("count", 4))))
+    raw_custom = body.get("custom_accounts")
+    custom_accounts = []
+    if isinstance(raw_custom, list):
+        for item in raw_custom[:49]:
+            if isinstance(item, dict) and str(item.get("uid", "")).strip() and str(item.get("password", "")).strip():
+                custom_accounts.append({
+                    "uid": str(item["uid"]).strip(),
+                    "password": str(item["password"]).strip(),
+                })
+    count = len(custom_accounts) if custom_accounts else max(1, min(49, int(body.get("count", 4))))
+    target_matches = max(0, min(5000, int(body.get("target_matches", 0) or 0)))
     region = str(body.get("region", "BD")).upper()
     if not guild_id:
         return aiohttp.web.json_response({"ok": False, "error": "Guild / Clan ID is required"})
@@ -5784,18 +5812,23 @@ async def api_start_guild(request):
         return aiohttp.web.json_response({"ok": False, "error": f"Insufficient credits (Need {count}, Have {u.get('credits', 0)})"})
     u["credits"] -= count
     import random as _rnd2
-    # Unique launch ID per guild start — ensures separate section per launch
     launch_id = f"{guild_id}_{int(time.time()*1000)}_{_rnd2.randint(1000,9999)}"
     u.setdefault("guilds", []).append({
         "guild_id": guild_id,
         "clan_id": guild_id,
         "launch_id": launch_id,
         "count": count,
+        "target_matches": target_matches,
         "region": region,
         "at": time.time()
     })
     save_users(users)
-    asyncio.create_task(create_four_accounts(region, guild_id, count, "Shakib", owner_username=s["username"], launch_id=launch_id))
+    asyncio.create_task(create_four_accounts(
+        region, guild_id, count, "Shakib",
+        owner_username=s["username"], launch_id=launch_id,
+        custom_accounts=custom_accounts or None,
+        target_matches=target_matches
+    ))
     return aiohttp.web.json_response({"ok": True, "credits_left": u["credits"]})
 
 
@@ -6375,7 +6408,65 @@ async def api_admin_history(request):
 
 
 async def api_public_settings(request):
-    return aiohttp.web.json_response({"ok": True, "settings": load_settings()})
+    s = load_settings()
+    s.pop("imghippo_api_key", None)
+    return aiohttp.web.json_response({"ok": True, "settings": s})
+
+
+async def api_upload_avatar(request):
+    s = _current_user(request)
+    if not s:
+        return aiohttp.web.json_response({"ok": False, "error": "Not logged in"})
+    settings = load_settings()
+    api_key = str(settings.get("imghippo_api_key", "")).strip()
+    if not api_key:
+        return aiohttp.web.json_response({"ok": False, "error": "ImgHippo API key is not configured by Admin yet."})
+    try:
+        reader = await request.multipart()
+        field = await reader.next()
+        if not field or field.name != "file":
+            return aiohttp.web.json_response({"ok": False, "error": "No image file provided"})
+        filename = field.filename or "avatar.png"
+        content_type = field.headers.get("Content-Type", "image/png")
+        chunks = []
+        total_size = 0
+        while True:
+            chunk = await field.read_chunk(65536)
+            if not chunk:
+                break
+            total_size += len(chunk)
+            if total_size > 5 * 1024 * 1024:
+                return aiohttp.web.json_response({"ok": False, "error": "Image too large (max 5MB)"})
+            chunks.append(chunk)
+        img_bytes = b"".join(chunks)
+        if not img_bytes:
+            return aiohttp.web.json_response({"ok": False, "error": "Empty file"})
+
+        loop = asyncio.get_running_loop()
+        def _do_upload():
+            import requests as _req
+            return _req.post(
+                "https://api.imghippo.com/v1/upload",
+                headers={"X-API-Key": api_key},
+                files={"file": (filename, img_bytes, content_type)},
+                data={"title": f"avatar_{s['username']}"},
+                timeout=25,
+            )
+        resp = await loop.run_in_executor(None, _do_upload)
+        if resp.status_code >= 400:
+            return aiohttp.web.json_response({"ok": False, "error": f"ImgHippo upload failed (HTTP {resp.status_code})"})
+        rj = resp.json()
+        data = rj.get("data") or {}
+        avatar_url = str(data.get("url") or data.get("view_url") or "").strip()
+        if not avatar_url:
+            return aiohttp.web.json_response({"ok": False, "error": rj.get("message") or "ImgHippo did not return an image URL"})
+        users = load_users()
+        if s["username"] in users:
+            users[s["username"]]["avatar_url"] = avatar_url
+            save_users(users)
+        return aiohttp.web.json_response({"ok": True, "avatar_url": avatar_url})
+    except Exception as e:
+        return aiohttp.web.json_response({"ok": False, "error": str(e)})
 
 
 async def api_admin_get_settings(request):
@@ -6410,12 +6501,27 @@ async def api_admin_save_settings(request):
         cur["registration_enabled"] = bool(body["registration_enabled"])
     if "maintenance_mode" in body:
         cur["maintenance_mode"] = bool(body["maintenance_mode"])
+    if "imghippo_api_key" in body:
+        cur["imghippo_api_key"] = str(body["imghippo_api_key"]).strip()[:200]
+    if "max_concurrent_matches" in body:
+        try:
+            mcm = max(1, min(120, int(body["max_concurrent_matches"])))
+            cur["max_concurrent_matches"] = mcm
+            br_engine.MAX_CONCURRENT_MATCHES = mcm
+        except Exception:
+            pass
     save_settings(cur)
     return aiohttp.web.json_response({"ok": True, "settings": cur})
 
 
 # ==================== WEB APPLICATION INITIALIZATION ====================
 def create_web_app() -> aiohttp.web.Application:
+    try:
+        _st = load_settings()
+        if int(_st.get("max_concurrent_matches", 0) or 0) > 0:
+            br_engine.MAX_CONCURRENT_MATCHES = int(_st["max_concurrent_matches"])
+    except Exception:
+        pass
     app = aiohttp.web.Application()
 
     # Route mappings
@@ -6457,6 +6563,7 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_post("/api/user/redeem", api_redeem)
     app.router.add_post("/api/user/start_guild", api_start_guild)
     app.router.add_post("/api/user/change_password", api_change_password)
+    app.router.add_post("/api/user/avatar", api_upload_avatar)
     app.router.add_get("/api/user/squad_info", api_squad_info)
     app.router.add_get("/api/user/history", api_history)
     app.router.add_get("/api/notices", api_notices)
