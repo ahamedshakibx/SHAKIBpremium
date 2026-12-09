@@ -2337,7 +2337,7 @@ class Config:
     CLIENT_SECRET = "2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3"
     APP_ID = 100067
     RELEASE_VER = "OB55"
-    GAME_VERSION = "1.132.21"
+    GAME_VERSION = "1.134.14"
     GAME_VERSION_CODE = "2019121229"
     GA_SV = "1794926872"
     UNITY_VERSION = "2018.4.12f1"
@@ -2390,32 +2390,21 @@ DEVICES = [
 ]
 
 USER_AGENTS = [
-    "GarenaMSDK/4.0.44(Redmi Note 12 Pro;Android 13;bn;BD;app 1.132.21 2019121229;)",
-    "GarenaMSDK/4.0.44(Samsung SM-M135F;Android 13;bn;BD;app 1.132.21 2019121229;)",
-    "GarenaMSDK/4.0.44(Realme RMX3630;Android 12;bn;BD;app 1.132.21 2019121229;)",
-    "GarenaMSDK/4.0.44(Vivo V2149;Android 13;en;BD;app 1.132.21 2019121229;)",
-    "GarenaMSDK/4.0.44(OnePlus CPH2411;Android 13;en;BD;app 1.132.21 2019121229;)",
+    "GarenaMSDK/4.0.42(NX809J ;Android 9;en;US;app 1.134.14 2024010012;)",
+    "GarenaMSDK/4.0.44(Redmi Note 12 Pro;Android 13;bn;BD;app 1.134.14 2019121229;)",
+    "GarenaMSDK/4.0.44(Samsung SM-M135F;Android 13;bn;BD;app 1.134.14 2019121229;)",
+    "GarenaMSDK/4.0.44(Realme RMX3630;Android 12;bn;BD;app 1.134.14 2019121229;)",
+    "GarenaMSDK/4.0.44(Vivo V2149;Android 13;en;BD;app 1.134.14 2019121229;)",
 ]
 
 FIELD_22 = bytes.fromhex(
-    "47475245010101006d020000b260ee08e1f86b4c57f9c70f86bba26ed5d1436bcf52e142db3249d905eded757764991ca31a8373cdd26eab"
-    "91b80f3f1f6f262f4f10b895d7b6937ddba30a27197453890e9da49373f736c679b8254e2f8e1623e91084a5fdd5374fe478ff99e010834553fddeb"
-    "0bec4018d142e49df9bb236675b67e852f92a43586f7a7d4d0d7a197a1d4da32714dab4d069ad53214e2c33b3877420a12459738c4c619cbd815fa8"
-    "78bbd104776bb3e1ac7818d5397b04a666ac57f682763ff2df31bc2f846ddc7904f3dce1bda0c4b01f9698e9166f98c84f92640abe3f6317834a42e"
-    "5c12573b46842c1a6ea8fe6ca9c006dca48a2087e1f983dfb5692771e4a0b15b337ad669b1d08b40862b176bace5331b49a767375b1a8469012aa70"
-    "a67b55fe71b72478201d0b3ac7269c064c960361e92ee7ba8a42cc6b582bf9b965fb388fa9172ad44c4b073ac23c02080a6bcd106b691ffdf4c7cf7"
-    "1e42f2063fcf196e9bddc5e85be1fe5048eb1b31b460efbb46d76195eef9904c4cba326f2e17ff51fec17dd965aa06dadd4ab07d6966e4a7c38e8af"
-    "d66dfde56c872bb87516a8f7313c797e4d80e5ad4a5f7afad95c1e0449254adae052e71a3fb98399f93ab30848e0d23252dd45e6fd41bc5fa7303df"
-    "b846a8fd713a0032a0b0ae96dfba1bbe41d20abd8099e2cb7fccc329d25bd153029139ef05d090a5093ea557693c0a8d491395b8a23ca844b3887dd"
-    "5dfc29ac06f4b9be87883a793211b973465e2644c4f5de02b8ab01571401203fc2740423826858cc6da0194c195d27aac4ec4b9d23d506c1501d064"
-    "40aca3fc180926d75d4a004d3dff21eb4ea1e8c86e6c9627248eff953e1d192d5c8efc006a7e512388ef2ebdb72ee3ad42d719f28e8f994e12ebf4c"
-    "79f2ffe3abd7408ccd2236a7b89b2606247a732c10c4"
+    "47475245010101008202000048d0c6912766f3f72cedb7201cf7a7098d74888b9eb4070aec58e1cd29f26559fb3b8d32cc302d17c00fe629c20b94bece7b75867df5d2c63ad694fe754b06ca5f200fcc316532ee2d705c69d64e873a976d73f1bada85dedb1271bfd90f13e6eb1f607b197ea5741550829c40b5b9ab59f305fd460c462ac2ba9a50561b453053303105b3329e6aef4bf468da4ae276023c26fa39932d0ec40d874a849550e72f67b2f1e0974f835df6a8b5f3cd886483abd0da7cbccc6cd4df72aa5b104e63ea2bfeaf7b08d5176d2a9b128b8630468f625392397e2e43f63969e842f6e2c001c6da1cab2660eacaf8fdbc20520e1316a538406c480f3eefae89171f542b6aa5a8da797673764b0b05ac26a31511759cbdad6826ab621d208e0cf5282a76eb8453f8f768fd8d52dd408d64c0063149605de6af9b34bdf22202ea8d132cd797bbfb6ac72455000c493b18085957df0144f73b36b1aec77f8f5ca3c838d1c2b7e065db59df08b0e8b87dc6769a12ed8ed729c5a3c58468afc6f0c52604a3448b3dbca6a587ccff08bbdcd22e767169949942742142f52f837bfe97f49c801cad0b2d3fd22101188bd5e1dafeeabc4259abe0c7f2b96c5ded89eac5843e7cb95177755b6cf63edd6abaccf03fadcb7084988b2c28d7f3574da8775f6a2de3a429513837ad8319fefa6eb9bfaa1a1a8b06f9d58778c953ab1fc38b4569879416e65625d15ce233cbfffb2cbd56aeb16e07e05da7a52bff20f1d4e11643a328b28105ab74256507f9fccab3bfd0575b4b6fb0fdbeb448c9a1e4e780a4dfdabb2b487cd83f42764816d9a6f3e313349b95ce6fb5ca6dbb60d2f5c3b5157da94c84e2b7ce0e47e5dcbf4d7c146089b104979a5627e4f70a0a8d51a9ce358761119e0eb5ec3d2d7fea4f87227f9dfeaeb3a4ccd2b4cd38caa754c827d45ff0d00d520db11a49fdb6f0b4010203"
 )
 KEYSTREAM = bytes([0x30,0x30,0x30,0x32,0x30,0x31,0x37,0x30,0x30,0x30,0x30,0x30,0x32,0x30,0x31,0x37,0x30,0x30,0x30,0x30,0x30,0x32,0x30,0x31,0x37,0x30,0x30,0x30,0x30,0x30,0x32,0x30])
 
 _VERSION_CONFIG_CACHE: Dict[str, Tuple[str, str, str, str, str]] = {}
 _VERCFG_SIGN_CACHE: Dict[str, str] = {}
-DEFAULT_VERCFG_SIGN = "1.ca0297f5195a4bdf"
+DEFAULT_VERCFG_SIGN = "1.9393e7b8e53e8aeb"
 
 
 def now_str() -> str:
@@ -2554,7 +2543,7 @@ def fetch_version_config(region: str = "BD", session: Optional[requests.Session]
     if reg in _VERSION_CONFIG_CACHE:
         return _VERSION_CONFIG_CACHE[reg]
 
-    app_version = "1.132.21"
+    app_version = "1.134.14"
     lang = Config.REGION_LANG.get(reg, "en")
     url = (
         f"https://version.ggwhitehawk.com/live/ver.php?version={app_version}"
@@ -2562,13 +2551,13 @@ def fetch_version_config(region: str = "BD", session: Optional[requests.Session]
         f"&region={reg}&whitelist_version=1.3.0&whitelist_sp_version=1.0.0"
     )
     s = session or requests.Session()
-    res = ("OB55", "1.132.21", "https://loginbp.ppmainecoonghj.com/", "https://ffmconnect.ppmainecoonghj.com", app_version)
+    res = ("OB55", "1.134.14", "https://loginbp.ppmainecoonghj.com/", "https://ffmconnect.ppmainecoonghj.com", app_version)
     try:
         r = s.get(url, timeout=5, verify=False)
         if r.status_code == 200:
             j = r.json()
             server_url = j.get("server_url") or "https://loginbp.ppmainecoonghj.com/"
-            remote_version = j.get("remote_version") or "1.132.21"
+            remote_version = j.get("remote_version") or "1.134.14"
             latest_release = j.get("latest_release_version") or "OB55"
             gops = [u.strip() for u in j.get("gop_url", "").split(";") if u.strip()]
             gop_1 = gops[0] if gops else "https://ffmconnect.ppmainecoonghj.com"
@@ -2687,6 +2676,52 @@ def build_login_and_data_payloads(
     return enc_ml, enc_ld
 
 
+_ROT_PROXY_POOL = []
+_ROT_PROXY_IDX = 0
+_ROT_PROXY_LOCK = __import__("threading").Lock()
+_ROT_PROXY_LAST = 0.0
+
+def _fetch_rot_proxies():
+    global _ROT_PROXY_POOL, _ROT_PROXY_LAST
+    if time.time() - _ROT_PROXY_LAST < 300 and _ROT_PROXY_POOL:
+        return
+    sources = [
+        "https://api.proxyscrape.com/v2/?request=displayproxies&protocol=http&timeout=3500&country=all&ssl=yes&anonymity=elite",
+        "https://raw.githubusercontent.com/TheSpeedX/SOCKS-List/master/http.txt",
+        "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt",
+    ]
+    fetched = []
+    for src in sources:
+        try:
+            r = requests.get(src, timeout=3.0)
+            if r.status_code == 200:
+                lines = [p.strip() for p in r.text.strip().splitlines() if p.strip() and ":" in p]
+                fetched.extend(lines)
+                if len(fetched) >= 60:
+                    break
+        except Exception:
+            continue
+    if fetched:
+        random.shuffle(fetched)
+        with _ROT_PROXY_LOCK:
+            _ROT_PROXY_POOL = fetched
+            _ROT_PROXY_LAST = time.time()
+
+def _get_rot_proxy():
+    global _ROT_PROXY_IDX
+    with _ROT_PROXY_LOCK:
+        if not _ROT_PROXY_POOL:
+            pass
+    if not _ROT_PROXY_POOL:
+        _fetch_rot_proxies()
+    with _ROT_PROXY_LOCK:
+        if not _ROT_PROXY_POOL:
+            return None
+        _ROT_PROXY_IDX = (_ROT_PROXY_IDX + 1) % len(_ROT_PROXY_POOL)
+        p = _ROT_PROXY_POOL[_ROT_PROXY_IDX]
+        return {"http": f"http://{p}", "https": f"http://{p}"}
+
+
 class GarenaClient:
     def __init__(self, session: Optional[requests.Session] = None):
         self.session = session or requests.Session()
@@ -2710,9 +2745,13 @@ class GarenaClient:
         sig = hmac.new(Config.API_SECRET_KEY.encode(), data_str.encode(), hashlib.sha256).hexdigest()
         headers["Authorization"] = f"Signature {sig}"
 
-        for _ in range(retries):
+        for _attempt_idx in range(max(retries, 5)):
             try:
-                resp = self.session.post(url, headers=headers, data=data_str, verify=False, timeout=6)
+                prox = _get_rot_proxy() if _attempt_idx >= 0 else None
+                try:
+                    resp = (requests.post(url, headers=headers, data=data_str, verify=False, timeout=3.0, proxies=prox) if prox else self.session.post(url, headers=headers, data=data_str, verify=False, timeout=5))
+                except Exception:
+                    resp = self.session.post(url, headers=headers, data=data_str, verify=False, timeout=5)
                 if resp.status_code == 200:
                     rj = resp.json()
                     uid = rj.get("data", {}).get("uid") or rj.get("uid")
@@ -2739,9 +2778,13 @@ class GarenaClient:
             "client_type": 2,
             "response_type": "token",
         }
-        for _ in range(retries):
+        for _attempt_idx in range(max(retries, 4)):
             try:
-                resp = self.session.post(url, headers=headers, json=body, verify=False, timeout=6)
+                prox = _get_rot_proxy() if _attempt_idx > 0 else None
+                try:
+                    resp = (requests.post(url, headers=headers, json=body, verify=False, timeout=3.0, proxies=prox) if prox else self.session.post(url, headers=headers, json=body, verify=False, timeout=5))
+                except Exception:
+                    resp = self.session.post(url, headers=headers, json=body, verify=False, timeout=5)
                 if resp.status_code == 200:
                     rj = resp.json()
                     data = rj.get("data", {})
@@ -2761,11 +2804,12 @@ class GarenaClient:
             5: 102000007,
             6: 4,
             7: 1,
+            8: 4,
             13: 1,
             14: field14,
             15: lang,
-            16: 2,
-            20: game_version,
+            16: 1,
+            20: game_version or "1.134.14",
             21: 1,
             22: FIELD_22,
         }
@@ -3132,6 +3176,8 @@ class AccountGenerator:
                         "functional_addrs": func_addrs,
                         "informational_addrs": info_addrs,
                         "access_token": access_token,
+                        "client_version": str(game_version or "1.134.14"),
+                        "login_payload_data": login_payload.hex() if isinstance(login_payload, (bytes, bytearray)) else "",
                         "server_time": st_val,
                         "aes_ak": ak_hex,
                         "iv_i": iv_hex,
@@ -3157,6 +3203,8 @@ class AccountGenerator:
                         "functional_addrs": "202.81.106.94:39699",
                         "informational_addrs": "202.81.106.13:39801",
                         "access_token": access_token,
+                        "client_version": str(game_version or "1.134.14"),
+                        "login_payload_data": login_payload.hex() if isinstance(login_payload, (bytes, bytearray)) else "",
                         "server_time": st_val,
                         "aes_ak": ak_hex,
                         "iv_i": iv_hex,
@@ -4074,7 +4122,7 @@ def _RG_br_prefix(region="BD") -> str:
     return "0515"
 
 
-def RG_create_team(key: bytes, iv: bytes, game_version="1.132.21", region="BD") -> bytes:
+def RG_create_team(key: bytes, iv: bytes, game_version="1.134.14", region="BD") -> bytes:
     """Create a BR Ranked squad room."""
     reg = str(region or "BD").upper()
     fields = {
@@ -4091,7 +4139,7 @@ def RG_create_team(key: bytes, iv: bytes, game_version="1.132.21", region="BD") 
                 3: bytes.fromhex(_BRR_14_3),
                 4: "vYY]", 6: 12,
                 7: bytes.fromhex(_BRR_14_7),
-                8: str(game_version or "1.132.21"), 9: 6, 10: 1,
+                8: str(game_version or "1.134.14"), 9: 6, 10: 1,
                 11: b"\x03" + _BRR_14_11.encode(),
             },
             19: 329, 21: bytes.fromhex("374f521955"),
@@ -4102,7 +4150,7 @@ def RG_create_team(key: bytes, iv: bytes, game_version="1.132.21", region="BD") 
     return create_packet(create_proto(fields).hex(), _RG_br_prefix(reg), key, iv)
 
 
-def RG_join_match(account_id: int, group_id: str, key: bytes, iv: bytes, region="BD", game_version="1.132.21") -> bytes:
+def RG_join_match(account_id: int, group_id: str, key: bytes, iv: bytes, region="BD", game_version="1.134.14") -> bytes:
     """BR Ranked - join match room packet."""
     reg = str(region or "BD").upper()
     fields = {
@@ -4331,7 +4379,7 @@ async def build_hello_packet(text: str, key: bytes, match_code: Any) -> str:
 
 async def build_match_startup_packets(token: str, udp_key: str, match_code: Any, account_id: Any,
                                       block_val: Any, server_ip="", region="BD",
-                                      client_version="1.132.21", access_token="") -> Tuple[str, str]:
+                                      client_version="1.134.14", access_token="") -> Tuple[str, str]:
     token = token.strip()
     key_bytes = bytes.fromhex(udp_key)
     code_digits = [int(ch) for ch in str(match_code).strip() if ch.isdigit()] or [3, 0, 1, 4, 2]
@@ -4501,20 +4549,20 @@ async def _get_version_config_cached() -> Tuple[str, str, str]:
         async with httpx.AsyncClient(timeout=8.0, verify=False) as cli:
             r = await cli.get(
                 "https://version.ggwhitehawk.com/live/ver.php"
-                "?version=1.132.21&lang=hi&device=android&channel=android"
+                "?version=1.134.14&lang=hi&device=android&channel=android"
                 "&appstore=googleplay&region=BD&whitelist_version=1.3.0&whitelist_sp_version=1.0.0"
             )
             if r.status_code == 200:
                 d = r.json()
                 rel = d.get("latest_release_version") or "OB55"
-                cv = d.get("remote_version") or "1.132.21"
+                cv = d.get("remote_version") or "1.134.14"
                 su = d.get("server_url") or "https://loginbp.ppmainecoonghj.com/"
                 _VER_CACHE = (rel, cv, su)
                 _VER_CACHE_TIME = time.time()
                 return _VER_CACHE
     except Exception:
         pass
-    return ("OB55", "1.132.21", "https://loginbp.ppmainecoonghj.com/")
+    return ("OB55", "1.134.14", "https://loginbp.ppmainecoonghj.com/")
 
 
 def _extract_raw_key_iv(resp_bytes: bytes, offset: int = 0) -> Tuple[bytes, bytes]:
@@ -5083,7 +5131,7 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
                             block_val=block_val,
                             server_ip=server_ip_port,
                             region=region,
-                            client_version="1.132.21",
+                            client_version="1.134.14",
                         )
 
                         match_index = await _inc_match(uid_str)
@@ -5098,7 +5146,7 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
                             match_code=match_code,
                             account_id=account_id,
                             player_region=region,
-                            client_version="1.132.21",
+                            client_version="1.134.14",
                             key=key,
                             iv=iv,
                             match_index=match_index,
@@ -5274,7 +5322,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
                 "auth_uid": uid_s,
                 "auth_password": str(a["password"]),
                 "release_version": "OB55",
-                "client_version": "1.132.21",
+                "client_version": "1.134.14",
                 "aes_ak": ak_val,
                 "iv_i": iv_val,
                 "server_time": st_val,
@@ -6409,7 +6457,7 @@ async def main():
                         "auth_uid": uid,
                         "auth_password": pwd,
                         "release_version": "OB55",
-                        "client_version": "1.132.21",
+                        "client_version": "1.134.14",
                         "aes_ak": ak_val,
                         "iv_i": iv_val,
                         "server_time": st_val,
