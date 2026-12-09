@@ -51,7 +51,7 @@ html,body{
     radial-gradient(ellipse at 50% 0%,rgba(168,62,18,.28),transparent 48%),
     radial-gradient(ellipse at 85% 90%,rgba(248,198,78,.08),transparent 45%),
     var(--bg);
-  background-attachment:fixed;color:var(--text);padding-bottom:84px;
+  background-attachment:fixed;color:var(--text);padding-bottom:calc(96px + env(safe-area-inset-bottom));
   animation:pageEnter .5s cubic-bezier(.22,1,.36,1) both;
 }
 @keyframes pageEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
@@ -389,20 +389,25 @@ button,input,select{font:inherit}
 .msg.ok{display:block;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.35);color:var(--green)}
 .msg.err{display:block;background:rgba(255,90,95,.12);border:1px solid rgba(255,90,95,.35);color:#ff8b79}
 
-/* Bottom Nav */
+/* Bottom Nav — floating */
 .nav{
-  position:fixed;bottom:0;left:0;right:0;z-index:60;
-  display:grid;grid-template-columns:repeat(4,1fr);
-  background:rgba(12,8,4,.94);backdrop-filter:blur(12px);
-  border-top:1px solid var(--line);padding:6px 8px
+  position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));
+  left:50%;transform:translateX(-50%);z-index:60;
+  display:flex;gap:2px;width:max-content;max-width:calc(100% - 24px);
+  background:rgba(12,8,4,.94);backdrop-filter:blur(14px);
+  border:1px solid var(--line);border-radius:18px;padding:6px;
+  box-shadow:0 14px 34px rgba(0,0,0,.5),0 2px 10px rgba(0,0,0,.35)
 }
 .nav-btn{
-  padding:8px 4px;border:0;border-radius:10px;background:transparent;
+  padding:8px 15px;border:0;border-radius:13px;background:transparent;
   color:var(--muted);font-size:10.5px;font-weight:800;display:flex;
-  flex-direction:column;align-items:center;gap:4px;transition:all .16s;
+  flex-direction:column;align-items:center;gap:4px;white-space:nowrap;transition:all .16s;
 }
 .nav-btn:hover{color:var(--gold2);transform:translateY(-1px)}
 .nav-btn.active{color:var(--gold2);background:rgba(248,198,78,.12)}
+@media (max-width:420px){
+  .nav-btn{padding:8px 10px}
+}
 
 /* Modals */
 .modal-bg,.notice-modal-bg,.premium-load{
@@ -718,6 +723,15 @@ body { min-height:100vh; min-height:100dvh; touch-action:pan-y; }
       </div>
     </div>
 
+    <div class="card" id="admin-entry-card" style="display:none">
+      <div class="card-head"><div class="card-ic"><i class="fa-solid fa-crown"></i></div><div class="card-title">Admin Access</div></div>
+      <div class="tx-row" style="cursor:pointer" onclick="location.href='/admin-panel'">
+        <div class="tx-ic in"><i class="fa-solid fa-user-shield"></i></div>
+        <div class="tx-info"><div class="tx-title">Open Admin Panel</div><div class="tx-time">Royal Control Room · Manage users, coupons &amp; more</div></div>
+        <div class="tx-amt in"><i class="fa-solid fa-chevron-right"></i></div>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-head"><div class="card-ic"><i class="fa-solid fa-lock"></i></div><div class="card-title">Change Password</div></div>
       <div class="field" style="margin-bottom:12px"><label>Old Password</label><input id="pw-old" type="password" placeholder="Current password"></div>
@@ -914,6 +928,7 @@ async function loadMe(){
     document.getElementById("acc-username").innerText = d.username;
     document.getElementById("acc-credits").innerText = d.credits;
     document.getElementById("avatar-uname").innerText = "@" + d.username;
+    if(d.is_admin){ document.getElementById("admin-entry-card").style.display = "block"; }
     updateLaunchButton();
   }catch(e){ location.href = "/login"; }
 }
