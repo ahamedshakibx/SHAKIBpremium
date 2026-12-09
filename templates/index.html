@@ -183,7 +183,7 @@ button,input,select,textarea{font:inherit}
 
 @keyframes iosPageIn{
   from{opacity:0;transform:translateY(10px) scale(.992)}
-  to{opacity:1;transform:translateY(0) scale(1)}
+  to{opacity:1;transform:none}
 }
 @keyframes iosPop{
   from{opacity:0;transform:scale(.94) translateY(10px)}
@@ -196,7 +196,7 @@ button,input,select,textarea{font:inherit}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes toastIn{
   from{opacity:0;transform:translateY(-8px) scale(.96)}
-  to{opacity:1;transform:translateY(0) scale(1)}
+  to{opacity:1;transform:none}
 }
 
 @media (pointer:fine) and (hover:hover){
@@ -205,9 +205,8 @@ button,input,select,textarea{font:inherit}
 }
 body{
   font-size:13.5px;line-height:1.5;
-  animation:iosPageIn .48s var(--ease-ios) both;
 }
-.wrap{max-width:1260px;margin:0 auto;padding:22px 18px calc(56px + env(safe-area-inset-bottom))}
+.wrap{max-width:1260px;margin:0 auto;padding:22px 18px calc(56px + env(safe-area-inset-bottom));animation:iosPageIn .48s var(--ease-ios) both}
 
 .top{
   display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
@@ -741,6 +740,25 @@ $("account-form").onsubmit = async e => {
     $("overlay").classList.remove("show"); e.target.reset(); toast("Account submitted"); setTimeout(load, 500);
   }catch(err){ toast(err.message, "error"); }
 };
+
+
+(async function applySiteSettings(){
+  try{
+    const r = await fetch("/api/settings");
+    const d = await r.json();
+    if(!d.ok || !d.settings) return;
+    const s = d.settings;
+    if(s.app_name){
+      document.title = s.app_name + " • Live Indexer & Control Center";
+      const h1 = document.querySelector(".brand h1");
+      if(h1) h1.innerHTML = esc(s.app_name) + ' <span>GLORY INDEXER</span>';
+    }
+    if(s.logo_url){
+      document.documentElement.style.setProperty("--logo-url", "url('" + s.logo_url + "')");
+      const img = document.querySelector(".logo img"); if(img) img.src = s.logo_url;
+    }
+  }catch(_){}
+})();
 
 load(); setInterval(load, 2000);
 </script>

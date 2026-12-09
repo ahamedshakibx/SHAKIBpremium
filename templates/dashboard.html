@@ -183,7 +183,7 @@ button,input,select,textarea{font:inherit}
 
 @keyframes iosPageIn{
   from{opacity:0;transform:translateY(10px) scale(.992)}
-  to{opacity:1;transform:translateY(0) scale(1)}
+  to{opacity:1;transform:none}
 }
 @keyframes iosPop{
   from{opacity:0;transform:scale(.94) translateY(10px)}
@@ -196,7 +196,7 @@ button,input,select,textarea{font:inherit}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes toastIn{
   from{opacity:0;transform:translateY(-8px) scale(.96)}
-  to{opacity:1;transform:translateY(0) scale(1)}
+  to{opacity:1;transform:none}
 }
 
 @media (pointer:fine) and (hover:hover){
@@ -205,7 +205,6 @@ button,input,select,textarea{font:inherit}
 }
 body{
   padding-bottom:calc(96px + env(safe-area-inset-bottom));
-  animation:iosPageIn .45s var(--ease-ios) both;
 }
 
 .topbar{
@@ -267,7 +266,7 @@ body{
 .am-item:active{transform:scale(.98)}
 .am-item.danger{color:var(--red)}
 
-.container{max-width:960px;margin:0 auto;padding:18px 16px}
+.container{max-width:960px;margin:0 auto;padding:18px 16px;animation:iosPageIn .45s var(--ease-ios) both}
 .tab-page{display:none}
 .tab-page.active{display:block;animation:iosPageIn .3s var(--ease-ios)}
 
@@ -564,7 +563,7 @@ body{
 
 .nav{
   position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));
-  left:50%;transform:translateX(-50%);z-index:60;
+  left:50%;transform:translateX(-50%);z-index:150;
   display:flex;gap:4px;width:max-content;max-width:calc(100% - 24px);
   background:var(--glass);
   backdrop-filter:blur(26px) saturate(190%);
@@ -684,6 +683,10 @@ body{
   .tb-name{font-size:clamp(12px,3.6vw,15px)}
   .container{padding:14px 12px}
   .card{padding:15px;border-radius:18px}
+  .launch-steps{gap:5px;padding:9px 10px;flex-wrap:wrap;justify-content:space-between}
+  .launch-step{font-size:10px;gap:4px;white-space:normal;min-width:0}
+  .launch-step span{width:19px;height:19px;font-size:9px;flex-shrink:0}
+  .step-line{min-width:6px}
   .row-2,.ch-bot-metrics{grid-template-columns:1fr}
   .clan-map-grid{grid-template-columns:1fr;gap:8px}
   .map-svg{display:none}
@@ -717,6 +720,7 @@ body{
     <div class="avatar-menu" id="avatar-menu">
       <div class="am-head" id="avatar-uname">@member</div>
       <a class="am-item" href="/"><i class="fa-solid fa-satellite-dish"></i>Live Indexer</a>
+      <a class="am-item" href="/admin-panel"><i class="fa-solid fa-crown"></i>Admin Panel</a>
       <button class="am-item" type="button" onclick="closeAvatarMenu();switchTab('account', document.querySelector('[data-tab=\"account\"]'))"><i class="fa-solid fa-user-gear"></i>Account</button>
       <button class="am-item danger" type="button" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i>Logout</button>
     </div>
@@ -856,7 +860,7 @@ body{
       </div>
     </div>
 
-    <div class="card" id="admin-entry-card" style="display:none">
+    <div class="card" id="admin-entry-card">
       <div class="card-head"><div class="card-ic"><i class="fa-solid fa-crown"></i></div><div class="card-title">Admin Access</div></div>
       <div class="tx-row" style="cursor:pointer" onclick="location.href='/admin-panel'">
         <div class="tx-ic in"><i class="fa-solid fa-user-shield"></i></div>
@@ -1683,6 +1687,39 @@ document.getElementById("g-count").addEventListener("change", updateLaunchButton
 setInterval(()=>{ if(lastBotFetch) document.getElementById("last-updated").innerText = Math.floor((Date.now() - lastBotFetch)/1000) + "s ago"; }, 1000);
 setInterval(loadBots, 2000);
 setInterval(loadMe, 20000);
+
+
+(async function applySiteSettings(){
+  try{
+    const r = await fetch("/api/settings");
+    const d = await r.json();
+    if(!d.ok || !d.settings) return;
+    const s = d.settings;
+    if(s.app_name){
+      document.title = s.app_name + " — Royal Dashboard";
+      const tn = document.querySelector(".tb-name"); if(tn) tn.innerText = s.app_name;
+    }
+    if(s.app_tagline){
+      const tt = document.querySelector(".tb-tag"); if(tt) tt.innerText = s.app_tagline;
+    }
+    if(s.logo_url){
+      document.documentElement.style.setProperty("--logo-url", "url('" + s.logo_url + "')");
+      const img = document.querySelector(".tb-logo img"); if(img) img.src = s.logo_url;
+    }
+    if(s.telegram_url){
+      const bb = document.querySelector(".buy-banner"); if(bb) bb.href = s.telegram_url;
+    }
+    if(s.telegram_handle){
+      const tg = document.querySelector(".bb-tg-tag");
+      if(tg) tg.innerHTML = '<i class="fa-brands fa-telegram"></i> ' + esc(s.telegram_handle);
+    }
+    const nt = document.querySelector(".notice div");
+    if(nt){
+      const cr = s.signup_credits ?? 12;
+      nt.innerHTML = esc(s.app_name || "SHAKIB PREMIUM") + ' Engine Active • <b>' + cr + ' Free Credits on New Account • 1 Device = 1 Account.</b>';
+    }
+  }catch(_){}
+})();
 
 getDeviceId();
 loadMe().then(()=>{ loadBots(); checkNotices(); });

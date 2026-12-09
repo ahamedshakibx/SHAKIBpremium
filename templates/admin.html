@@ -183,7 +183,7 @@ button,input,select,textarea{font:inherit}
 
 @keyframes iosPageIn{
   from{opacity:0;transform:translateY(10px) scale(.992)}
-  to{opacity:1;transform:translateY(0) scale(1)}
+  to{opacity:1;transform:none}
 }
 @keyframes iosPop{
   from{opacity:0;transform:scale(.94) translateY(10px)}
@@ -196,7 +196,7 @@ button,input,select,textarea{font:inherit}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes toastIn{
   from{opacity:0;transform:translateY(-8px) scale(.96)}
-  to{opacity:1;transform:translateY(0) scale(1)}
+  to{opacity:1;transform:none}
 }
 
 @media (pointer:fine) and (hover:hover){
@@ -205,9 +205,8 @@ button,input,select,textarea{font:inherit}
 }
 body{
   padding-bottom:calc(48px + env(safe-area-inset-bottom));
-  animation:iosPageIn .48s var(--ease-ios) both;
 }
-.shell{max-width:1220px;margin:0 auto;padding:22px 18px calc(56px + env(safe-area-inset-bottom))}
+.shell{max-width:1220px;margin:0 auto;padding:22px 18px calc(56px + env(safe-area-inset-bottom));animation:iosPageIn .48s var(--ease-ios) both}
 
 #login-screen{
   position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;
@@ -446,6 +445,7 @@ body{
     <nav class="admin-nav">
         <a class="active" href="#overview"><i class="fa-solid fa-chart-pie"></i>Overview</a>
         <a href="#tools"><i class="fa-solid fa-wand-magic-sparkles"></i>Quick Tools</a>
+        <a href="#settings"><i class="fa-solid fa-sliders"></i>Settings</a>
         <a href="#coupons"><i class="fa-solid fa-ticket"></i>Coupons</a>
         <a href="#approvals"><i class="fa-solid fa-user-check"></i>Approvals <span id="approval-count" class="badge-ok">0</span></a>
         <a href="#devices"><i class="fa-solid fa-mobile-screen"></i>Devices</a>
@@ -499,6 +499,32 @@ body{
         <div class="card">
             <div class="card-head"><div class="card-ic"><i class="fa-solid fa-list"></i></div><div class="card-title">Active Notices</div></div>
             <div class="scroll" id="notices-box" style="max-height:240px"><div class="empty">No active notices</div></div>
+        </div>
+    </div>
+
+
+    <div class="card" id="settings">
+        <div class="card-head"><div class="card-ic"><i class="fa-solid fa-sliders"></i></div><div class="card-title">Site Settings &amp; Branding</div></div>
+        <div class="card-body">
+            <div class="info"><i class="fa-solid fa-circle-info"></i><div>Change app name, signup free credits, Telegram link, and registration status site-wide.</div></div>
+            <div class="field-row">
+                <div class="field"><label>App Name</label><input id="set-app-name" type="text" placeholder="SHAKIB PREMIUM"></div>
+                <div class="field"><label>App Tagline</label><input id="set-app-tagline" type="text" placeholder="Royal Squad Hub"></div>
+            </div>
+            <div class="field-row">
+                <div class="field"><label>New Account Free Credits</label><input id="set-signup-credits" type="number" min="0" max="1000000" value="12"></div>
+                <div class="field"><label>Telegram Handle</label><input id="set-tg-handle" type="text" placeholder="@Ahamed_Shakibx"></div>
+            </div>
+            <div class="field-row">
+                <div class="field"><label>Telegram URL</label><input id="set-tg-url" type="url" placeholder="https://t.me/ur_shakib"></div>
+                <div class="field"><label>Logo Image URL</label><input id="set-logo-url" type="url" placeholder="https://i.imghippo.com/files/PAQ2100Ml.png"></div>
+            </div>
+            <div style="display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 14px;font-size:12.5px;font-weight:700;color:var(--dim)">
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="set-reg-enabled" type="checkbox" checked> Allow New Registrations</label>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="set-maint-mode" type="checkbox"> Maintenance Mode</label>
+            </div>
+            <button class="btn btn-gold" style="width:100%;justify-content:center" onclick="saveSiteSettings()"><i class="fa-solid fa-floppy-disk"></i> Save Site Settings</button>
+            <div id="set-msg" class="msg"></div>
         </div>
     </div>
 
@@ -592,7 +618,70 @@ function showAdminContent(){
     setInterval(refreshAll, 8000);
 }
 
-async function refreshAll(){ loadStats(); loadCoupons(); loadUsers(); loadNotices(); loadHistory(); loadApprovals(); loadDeviceOwners(); }
+
+async function loadSiteSettings(){
+    try{
+        const r = await fetch("/api/admin/settings"), d = await r.json();
+        if(!d.ok || !d.settings) return;
+        const s = d.settings;
+        const setVal = (id, v) => {
+            const el = document.getElementById(id);
+            if(el && document.activeElement !== el) el.value = v;
+        };
+        setVal("set-app-name", s.app_name || "SHAKIB PREMIUM");
+        setVal("set-app-tagline", s.app_tagline || "Royal Squad Hub");
+        setVal("set-signup-credits", s.signup_credits ?? 12);
+        setVal("set-tg-url", s.telegram_url || "");
+        setVal("set-tg-handle", s.telegram_handle || "");
+        setVal("set-logo-url", s.logo_url || "");
+        const reg = document.getElementById("set-reg-enabled");
+        if(reg && document.activeElement !== reg) reg.checked = s.registration_enabled !== false;
+        const maint = document.getElementById("set-maint-mode");
+        if(maint && document.activeElement !== maint) maint.checked = !!s.maintenance_mode;
+        if(s.app_name){
+            document.querySelector(".tb-name").innerText = s.app_name + " ADMIN";
+            document.querySelector(".lg-title").innerText = s.app_name;
+            document.title = s.app_name + " — Master Admin Panel";
+        }
+    }catch(e){}
+}
+
+async function saveSiteSettings(){
+    const msg = document.getElementById("set-msg");
+    msg.className = "msg";
+    const payload = {
+        app_name: document.getElementById("set-app-name").value.trim(),
+        app_tagline: document.getElementById("set-app-tagline").value.trim(),
+        signup_credits: parseInt(document.getElementById("set-signup-credits").value, 10) || 0,
+        telegram_url: document.getElementById("set-tg-url").value.trim(),
+        telegram_handle: document.getElementById("set-tg-handle").value.trim(),
+        logo_url: document.getElementById("set-logo-url").value.trim(),
+        registration_enabled: document.getElementById("set-reg-enabled").checked,
+        maintenance_mode: document.getElementById("set-maint-mode").checked
+    };
+    try{
+        const r = await fetch("/api/admin/settings", {
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body: JSON.stringify(payload)
+        });
+        const d = await r.json();
+        if(d.ok){
+            msg.className = "msg ok";
+            msg.innerText = "✅ Site settings saved!";
+            toast("Site settings updated");
+            loadSiteSettings();
+        } else {
+            msg.className = "msg err";
+            msg.innerText = d.error || "Failed to save";
+        }
+    }catch(e){
+        msg.className = "msg err";
+        msg.innerText = "Network error";
+    }
+}
+
+async function refreshAll(){ loadStats(); loadSiteSettings(); loadCoupons(); loadUsers(); loadNotices(); loadHistory(); loadApprovals(); loadDeviceOwners(); }
 
 async function checkSession(){
     try{

@@ -183,7 +183,7 @@ button,input,select,textarea{font:inherit}
 
 @keyframes iosPageIn{
   from{opacity:0;transform:translateY(10px) scale(.992)}
-  to{opacity:1;transform:translateY(0) scale(1)}
+  to{opacity:1;transform:none}
 }
 @keyframes iosPop{
   from{opacity:0;transform:scale(.94) translateY(10px)}
@@ -196,7 +196,7 @@ button,input,select,textarea{font:inherit}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes toastIn{
   from{opacity:0;transform:translateY(-8px) scale(.96)}
-  to{opacity:1;transform:translateY(0) scale(1)}
+  to{opacity:1;transform:none}
 }
 
 @media (pointer:fine) and (hover:hover){
@@ -562,7 +562,7 @@ async function handleRegister(e){
     const d = await r.json();
     if(d.ok){
       msg.className = "msg ok";
-      msg.innerText = "Account created with 12 Credits! Redirecting...";
+      msg.innerText = "Account created with " + (d.credits ?? window._signupCredits ?? 12) + " Credits! Redirecting...";
       setTimeout(()=> location.href = "/dashboard", 400);
     } else {
       msg.className = "msg err";
@@ -575,6 +575,41 @@ async function handleRegister(e){
     btn.disabled = false;
   }
 }
+
+
+(async function applySiteSettings(){
+  try{
+    const r = await fetch("/api/settings");
+    const d = await r.json();
+    if(!d.ok || !d.settings) return;
+    const s = d.settings;
+    window._signupCredits = s.signup_credits ?? 12;
+    if(s.app_name){
+      document.title = s.app_name + " — Login & Register";
+      const bt = document.querySelector(".brand-title"); if(bt) bt.innerText = s.app_name;
+      const fl = document.querySelector(".foot-links span"); if(fl) fl.innerText = s.app_name + " Engine";
+    }
+    if(s.app_tagline){
+      const bs = document.querySelector(".brand-sub"); if(bs) bs.innerText = s.app_tagline;
+    }
+    if(s.logo_url){
+      document.documentElement.style.setProperty("--logo-url", "url('" + s.logo_url + "')");
+      const img = document.querySelector(".brand-ic img"); if(img) img.src = s.logo_url;
+    }
+    if(s.telegram_url){
+      const tg = document.querySelector(".tg-btn"); if(tg) tg.href = s.telegram_url;
+    }
+    const rbtn = document.getElementById("r-btn");
+    if(rbtn){
+      if(s.registration_enabled === false){
+        rbtn.disabled = true;
+        rbtn.innerHTML = '<i class="fa-solid fa-ban"></i> Registration Closed';
+      } else {
+        rbtn.innerHTML = '<i class="fa-solid fa-crown"></i> Create Account (' + window._signupCredits + ' Credits)';
+      }
+    }
+  }catch(_){}
+})();
 
 (async function checkAlreadyLoggedIn(){
   getDeviceId();
