@@ -3211,13 +3211,13 @@ DEVICES_FILE = os.path.join(CURRENT_DIR, "devices.json")
 CLAN_STATE_FILE = os.path.join(CURRENT_DIR, "clan_state.json")
 GLORY_FILE = os.path.join(CURRENT_DIR, "glory.json")
 TEAMS_DIR = os.path.join(CURRENT_DIR, "teams")
-TOKEN_CACHE_TTL = 3600
+TOKEN_CACHE_TTL = 14400
 
 START_MATCH_INTERVAL    = 0.05
 NEW_MATCH_DELAY         = 0.05     # LW FLOW style: 6s offline -> reload token -> next match
-MAX_CONCURRENT_MATCHES  = int(os.environ.get('MAX_CONCURRENT_MATCHES', '15'))  # 15 live slots prevents 50-socket stall
+MAX_CONCURRENT_MATCHES  = int(os.environ.get('MAX_CONCURRENT_MATCHES', '25'))  # 25 live slots: fast + avoids 50-socket wall
 MAX_MATCHES_PER_BOT     = int(os.environ.get('MAX_MATCHES_PER_BOT', '500'))
-MAX_MATCH_DURATION      = int(os.environ.get('MAX_MATCH_DURATION', '360'))    # 6m cap for full survival glory + clean recycle
+MAX_MATCH_DURATION      = int(os.environ.get('MAX_MATCH_DURATION', '1200'))   # 20m cap so matches finish naturally for max glory
 MATCH_IDLE_TIMEOUT      = 15.0  # keep UDP alive until match completes & server awards EXP/Glory
 EXP_REFRESH_INTERVAL    = 30.0
 EXP_REFRESH_AFTER_MATCH_DELAY = 4.0
