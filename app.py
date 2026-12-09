@@ -3302,6 +3302,7 @@ CLAN_HISTORY_FILE = os.path.join(CURRENT_DIR, "clan_history.json")
 USERS_FILE = os.path.join(CURRENT_DIR, "users.json")
 COUPONS_FILE = os.path.join(CURRENT_DIR, "coupons.json")
 NOTICES_FILE = os.path.join(CURRENT_DIR, "notices.json")
+SETTINGS_FILE = os.path.join(CURRENT_DIR, "site_settings.json")
 TEAMS_DIR = os.path.join(CURRENT_DIR, "teams")
 TEMPLATES_DIR = os.path.join(CURRENT_DIR, "templates")
 ASSETS_DIR = os.path.join(CURRENT_DIR, "assets")
@@ -3311,7 +3312,7 @@ os.makedirs(TEMPLATES_DIR, exist_ok=True)
 os.makedirs(ASSETS_DIR, exist_ok=True)
 
 TOKEN_CACHE_TTL = 3600
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "REX2011")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "ShakibTheGoat")
 
 # Battle Royale Configuration (Strictly BR Mode)
 BR_MODE_ID = 1
@@ -3654,7 +3655,7 @@ def load_users() -> dict:
     try:
         with open(USERS_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
-            # Ensure admin account is synced with ADMIN_PASSWORD ("REX2011")
+            # Ensure admin account is synced with ADMIN_PASSWORD ("ShakibTheGoat")
             admin_pwd_hash = hashlib.sha256(ADMIN_PASSWORD.encode()).hexdigest()
             if "admin" not in data or data.get("admin", {}).get("password") != admin_pwd_hash:
                 data["admin"] = {
@@ -3708,6 +3709,36 @@ def load_notices() -> list:
 def save_notices(notices: list):
     with open(NOTICES_FILE, "w", encoding="utf-8") as f:
         json.dump(notices, f, indent=2)
+
+DEFAULT_SITE_SETTINGS = {
+    "app_name": "SHAKIB PREMIUM",
+    "app_tagline": "Royal Squad Hub",
+    "signup_credits": 12,
+    "telegram_url": "https://t.me/ur_shakib",
+    "telegram_handle": "@Ahamed_Shakibx",
+    "logo_url": "https://i.imghippo.com/files/PAQ2100Ml.png",
+    "registration_enabled": True,
+    "maintenance_mode": False,
+}
+
+def load_settings() -> dict:
+    data = dict(DEFAULT_SITE_SETTINGS)
+    if os.path.exists(SETTINGS_FILE):
+        try:
+            with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+                if isinstance(saved, dict):
+                    data.update(saved)
+        except Exception:
+            pass
+    return data
+
+def save_settings(settings: dict):
+    clean = dict(DEFAULT_SITE_SETTINGS)
+    if isinstance(settings, dict):
+        clean.update(settings)
+    with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
+        json.dump(clean, f, indent=2)
 
 
 def _hash_password(pw: str) -> str:
@@ -5656,6 +5687,9 @@ async def api_account_restart(request):
 
 # User Auth APIs
 async def api_register(request):
+    settings = load_settings()
+    if not settings.get("registration_enabled", True):
+        return aiohttp.web.json_response({"ok": False, "error": "New account registration is currently disabled by Admin."})
     body = await request.json()
     u = str(body.get("username", "")).strip().lower()
     p = str(body.get("password", "")).strip()
@@ -5664,15 +5698,16 @@ async def api_register(request):
     users = load_users()
     if u in users:
         return aiohttp.web.json_response({"ok": False, "error": "Username already exists"})
+    signup_credits = max(0, int(settings.get("signup_credits", 12)))
     users[u] = {
         "password": _hash_password(p),
         "is_admin": False,
-        "credits": 9999999,
+        "credits": signup_credits,
         "guilds": [],
         "created": time.time(),
     }
     save_users(users)
-    return aiohttp.web.json_response({"ok": True})
+    return aiohttp.web.json_response({"ok": True, "credits": signup_credits})
 
 
 async def api_login(request):
@@ -6339,6 +6374,46 @@ async def api_admin_history(request):
     return aiohttp.web.json_response({"ok": True, "history": rows[:500]})
 
 
+async def api_public_settings(request):
+    return aiohttp.web.json_response({"ok": True, "settings": load_settings()})
+
+
+async def api_admin_get_settings(request):
+    s = _current_user(request)
+    if not s or not s.get("is_admin"):
+        return aiohttp.web.json_response({"ok": False, "error": "Unauthorized"})
+    return aiohttp.web.json_response({"ok": True, "settings": load_settings()})
+
+
+async def api_admin_save_settings(request):
+    s = _current_user(request)
+    if not s or not s.get("is_admin"):
+        return aiohttp.web.json_response({"ok": False, "error": "Unauthorized"})
+    body = await request.json()
+    cur = load_settings()
+    if "app_name" in body and str(body["app_name"]).strip():
+        cur["app_name"] = str(body["app_name"]).strip()[:60]
+    if "app_tagline" in body and str(body["app_tagline"]).strip():
+        cur["app_tagline"] = str(body["app_tagline"]).strip()[:80]
+    if "signup_credits" in body:
+        try:
+            cur["signup_credits"] = max(0, min(1000000, int(body["signup_credits"])))
+        except Exception:
+            pass
+    if "telegram_url" in body and str(body["telegram_url"]).strip():
+        cur["telegram_url"] = str(body["telegram_url"]).strip()[:200]
+    if "telegram_handle" in body and str(body["telegram_handle"]).strip():
+        cur["telegram_handle"] = str(body["telegram_handle"]).strip()[:60]
+    if "logo_url" in body and str(body["logo_url"]).strip():
+        cur["logo_url"] = str(body["logo_url"]).strip()[:300]
+    if "registration_enabled" in body:
+        cur["registration_enabled"] = bool(body["registration_enabled"])
+    if "maintenance_mode" in body:
+        cur["maintenance_mode"] = bool(body["maintenance_mode"])
+    save_settings(cur)
+    return aiohttp.web.json_response({"ok": True, "settings": cur})
+
+
 # ==================== WEB APPLICATION INITIALIZATION ====================
 def create_web_app() -> aiohttp.web.Application:
     app = aiohttp.web.Application()
@@ -6397,6 +6472,9 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_post("/api/admin/notice/dismiss", api_admin_notice_dismiss)
     app.router.add_get("/api/admin/stats", api_admin_stats)
     app.router.add_get("/api/admin/history", api_admin_history)
+    app.router.add_get("/api/settings", api_public_settings)
+    app.router.add_get("/api/admin/settings", api_admin_get_settings)
+    app.router.add_post("/api/admin/settings", api_admin_save_settings)
 
     return app
 
