@@ -246,6 +246,7 @@ body{
 }
 .avatar-btn:hover{transform:scale(1.05)}
 .avatar-btn:active{transform:scale(.94)}
+.avatar-btn img,.tx-ic img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
 .avatar-menu{
   display:none;position:absolute;top:48px;right:0;min-width:196px;
   background:var(--surface-elevated);
@@ -786,6 +787,21 @@ body{
           </select>
         </div>
         <div class="field">
+          <label><i class="fa-solid fa-gamepad" style="margin-right:4px"></i>Matches per Bot (0 = Unlimited)</label>
+          <input id="g-matches" type="number" min="0" max="5000" value="0" placeholder="0 = Unlimited (e.g. 600)">
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label><i class="fa-solid fa-file-code" style="margin-right:4px"></i>Optional: Guest .dat Files</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="g-dat-files" type="file" accept=".dat,.json,.txt" multiple style="padding:9px 10px;font-size:12px">
+            <button type="button" class="btn-act" id="g-dat-clear" onclick="clearDatFiles()" style="display:none;white-space:nowrap"><i class="fa-solid fa-xmark"></i>Clear</button>
+          </div>
+          <div id="dat-status" style="font-size:11px;color:var(--muted);margin-top:5px">Leave empty to auto-generate guest bots</div>
+        </div>
+        <div class="field">
           <label>&nbsp;</label>
           <div class="cost-line"><span class="l">Cost:</span><span class="r" id="g-cost">4 credits</span></div>
         </div>
@@ -850,7 +866,7 @@ body{
     <div class="card">
       <div class="card-head"><div class="card-ic"><i class="fa-solid fa-user"></i></div><div class="card-title">Account Summary</div></div>
       <div class="tx-row">
-        <div class="tx-ic in"><i class="fa-solid fa-user"></i></div>
+        <div class="tx-ic in" id="acc-avatar-ic"><i class="fa-solid fa-user"></i></div>
         <div class="tx-info"><div class="tx-title" id="acc-username">username</div><div class="tx-time">SHAKIB PREMIUM Member · Account Overview</div></div>
       </div>
       <div class="tx-row">
@@ -858,6 +874,17 @@ body{
         <div class="tx-info"><div class="tx-title">Credits Balance</div><div class="tx-time">1 credit = 1 bot</div></div>
         <div class="tx-amt out" id="acc-credits">0</div>
       </div>
+    </div>
+
+
+    <div class="card">
+      <div class="card-head"><div class="card-ic"><i class="fa-solid fa-camera"></i></div><div class="card-title">Profile Picture</div></div>
+      <div class="field" style="margin-bottom:12px">
+        <label>Select Image (PNG, JPG, WEBP · Max 5MB)</label>
+        <input id="avatar-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="padding:10px">
+      </div>
+      <button class="launch-btn" id="avatar-upload-btn" type="button" onclick="uploadAvatar()"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Profile Picture</button>
+      <div id="avatar-msg" class="msg"></div>
     </div>
 
     <div class="card" id="admin-entry-card">
@@ -1061,7 +1088,7 @@ async function loadMe(){
     }
     me = d;
     document.getElementById("credits-value").innerText = d.credits;
-    document.getElementById("tb-avatar").innerText = (d.username || "R")[0].toUpperCase();
+    renderUserAvatar(d.avatar_url || "", d.username || "R");
     document.getElementById("acc-username").innerText = d.username;
     document.getElementById("acc-credits").innerText = d.credits;
     document.getElementById("avatar-uname").innerText = "@" + d.username;
@@ -1070,8 +1097,117 @@ async function loadMe(){
   }catch(e){ location.href = "/login"; }
 }
 
+
+let customDatAccounts = [];
+
+function renderUserAvatar(url, username){
+  const tbAv = document.getElementById("tb-avatar");
+  const accAv = document.getElementById("acc-avatar-ic");
+  const initial = ((username || "R")[0] || "R").toUpperCase();
+  if(url){
+    const imgHtml = `<img src="${escAttr(url)}" alt="${escAttr(username || 'User')}">`;
+    if(tbAv){ tbAv.innerHTML = imgHtml; tbAv.style.padding = "0"; }
+    if(accAv){ accAv.innerHTML = imgHtml; accAv.style.padding = "0"; accAv.style.overflow = "hidden"; }
+  } else {
+    if(tbAv){ tbAv.textContent = initial; tbAv.style.padding = ""; }
+    if(accAv){ accAv.innerHTML = '<i class="fa-solid fa-user"></i>'; }
+  }
+}
+
+async function uploadAvatar(){
+  const inp = document.getElementById("avatar-file-input");
+  const msg = document.getElementById("avatar-msg");
+  const btn = document.getElementById("avatar-upload-btn");
+  msg.className = "msg";
+  if(!inp || !inp.files || !inp.files.length){
+    msg.className = "msg err"; msg.innerText = "Select an image file first."; return;
+  }
+  const fd = new FormData();
+  fd.append("file", inp.files[0]);
+  btn.disabled = true;
+  try{
+    const r = await fetch("/api/user/avatar", {method:"POST", body:fd});
+    const d = await r.json();
+    if(d.ok && d.avatar_url){
+      me.avatar_url = d.avatar_url;
+      renderUserAvatar(d.avatar_url, me.username);
+      msg.className = "msg ok"; msg.innerText = "✅ Profile picture updated!";
+      toast("Profile picture updated", "success");
+    } else {
+      msg.className = "msg err"; msg.innerText = "❌ " + (d.error || "Upload failed");
+    }
+  }catch(e){
+    msg.className = "msg err"; msg.innerText = "❌ Network error";
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+function clearDatFiles(){
+  customDatAccounts = [];
+  const inp = document.getElementById("g-dat-files");
+  if(inp) inp.value = "";
+  const clr = document.getElementById("g-dat-clear");
+  if(clr) clr.style.display = "none";
+  const st = document.getElementById("dat-status");
+  if(st) st.innerText = "Leave empty to auto-generate guest bots";
+  updateLaunchButton();
+}
+
+function _extractAccountsFromText(text){
+  const found = [];
+  const trimmed = String(text || "").trim();
+  if(!trimmed) return found;
+  try{
+    const j = JSON.parse(trimmed);
+    const pushObj = (o) => {
+      if(!o || typeof o !== "object") return;
+      const g = o.guest_account_info || o;
+      const uid = g["com.garena.msdk.guest_uid"] ?? g.guest_uid ?? g.uid ?? o.uid;
+      const pwd = g["com.garena.msdk.guest_password"] ?? g.guest_password ?? g.password ?? o.password;
+      if(uid && pwd) found.push({uid: String(uid).trim(), password: String(pwd).trim()});
+    };
+    if(Array.isArray(j)) j.forEach(pushObj);
+    else pushObj(j);
+    if(found.length) return found;
+  }catch(_){}
+  for(const line of trimmed.split(/\r?\n/)){
+    const m = line.trim().match(/^(\d{5,})\s*[:|,\s]\s*(\S+)$/);
+    if(m) found.push({uid: m[1], password: m[2]});
+  }
+  return found;
+}
+
+document.getElementById("g-dat-files").addEventListener("change", async function(e){
+  const files = Array.from(e.target.files || []);
+  if(!files.length){ clearDatFiles(); return; }
+  const parsed = [];
+  for(const f of files){
+    try{
+      const txt = await f.text();
+      parsed.push(..._extractAccountsFromText(txt));
+    }catch(_){}
+  }
+  const seen = new Set();
+  customDatAccounts = parsed.filter(a => {
+    if(seen.has(a.uid)) return false;
+    seen.add(a.uid);
+    return true;
+  }).slice(0, 49);
+  const st = document.getElementById("dat-status");
+  const clr = document.getElementById("g-dat-clear");
+  if(customDatAccounts.length > 0){
+    if(st) st.innerHTML = `<span style="color:var(--green)">✓ Loaded <b>${customDatAccounts.length}</b> guest account(s) from .dat</span>`;
+    if(clr) clr.style.display = "inline-flex";
+  } else {
+    if(st) st.innerHTML = `<span style="color:var(--red)">No valid guest UID/password found in selected file(s)</span>`;
+    if(clr) clr.style.display = "inline-flex";
+  }
+  updateLaunchButton();
+});
+
 function updateLaunchButton(){
-  const count = parseInt(document.getElementById("g-count").value, 10) || 1;
+  const count = customDatAccounts.length > 0 ? customDatAccounts.length : (parseInt(document.getElementById("g-count").value, 10) || 1);
   document.getElementById("g-cost").innerText = count + " credit" + (count > 1 ? "s" : "");
   const btn = document.getElementById("launch-btn");
   const txt = document.getElementById("launch-text");
@@ -1557,7 +1693,8 @@ function _renderLaunchProgress(meta, total){
 
 async function launchGroup(){
   const clan = document.getElementById("g-clan").value.trim();
-  const count = parseInt(document.getElementById("g-count").value, 10);
+  const count = customDatAccounts.length > 0 ? customDatAccounts.length : parseInt(document.getElementById("g-count").value, 10);
+  const target_matches = Math.max(0, parseInt(document.getElementById("g-matches").value, 10) || 0);
   const region = document.getElementById("g-region").value;
   if(!clan){ toast("Enter Clan ID", "error"); return; }
   if(me.credits < count){ toast("Not enough credits", "error"); return; }
@@ -1582,7 +1719,7 @@ async function launchGroup(){
     const r = await fetch("/api/user/start_guild", {
       method:"POST",
       headers:{"Content-Type":"application/json", "X-Device-Id": getDeviceId()},
-      body: JSON.stringify({guild_id: clan, count, region, device_id: getDeviceId()})
+      body: JSON.stringify({guild_id: clan, count, target_matches, custom_accounts: customDatAccounts, region, device_id: getDeviceId()})
     });
     const d = await r.json();
     if(!d.ok){ toast(d.error || "Failed", "error"); closeLaunchModal(); return; }

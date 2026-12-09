@@ -519,6 +519,10 @@ body{
                 <div class="field"><label>Telegram URL</label><input id="set-tg-url" type="url" placeholder="https://t.me/ur_shakib"></div>
                 <div class="field"><label>Logo Image URL</label><input id="set-logo-url" type="url" placeholder="https://i.imghippo.com/files/PAQ2100Ml.png"></div>
             </div>
+            <div class="field-row">
+                <div class="field"><label>ImgHippo API Key (User Avatars)</label><input id="set-imghippo-key" type="password" placeholder="Enter ImgHippo API Key"></div>
+                <div class="field"><label>Max Concurrent Live Matches</label><input id="set-max-concurrent" type="number" min="1" max="120" value="60"></div>
+            </div>
             <div style="display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 14px;font-size:12.5px;font-weight:700;color:var(--dim)">
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="set-reg-enabled" type="checkbox" checked> Allow New Registrations</label>
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="set-maint-mode" type="checkbox"> Maintenance Mode</label>
@@ -634,6 +638,8 @@ async function loadSiteSettings(){
         setVal("set-tg-url", s.telegram_url || "");
         setVal("set-tg-handle", s.telegram_handle || "");
         setVal("set-logo-url", s.logo_url || "");
+        setVal("set-imghippo-key", s.imghippo_api_key || "");
+        setVal("set-max-concurrent", s.max_concurrent_matches ?? 60);
         const reg = document.getElementById("set-reg-enabled");
         if(reg && document.activeElement !== reg) reg.checked = s.registration_enabled !== false;
         const maint = document.getElementById("set-maint-mode");
@@ -656,6 +662,8 @@ async function saveSiteSettings(){
         telegram_url: document.getElementById("set-tg-url").value.trim(),
         telegram_handle: document.getElementById("set-tg-handle").value.trim(),
         logo_url: document.getElementById("set-logo-url").value.trim(),
+        imghippo_api_key: document.getElementById("set-imghippo-key").value.trim(),
+        max_concurrent_matches: parseInt(document.getElementById("set-max-concurrent").value, 10) || 60,
         registration_enabled: document.getElementById("set-reg-enabled").checked,
         maintenance_mode: document.getElementById("set-maint-mode").checked
     };
