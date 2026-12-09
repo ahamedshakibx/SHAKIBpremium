@@ -71,10 +71,10 @@ KEYSTREAM = bytes([
 ])
 
 DEFAULT_BIO_LIST = [
-    "[b][c][ff0033]Shakib 么 Shakib ⚡ [ffffff]OB55 PRO",
-    "[b][c][00ffcc]Shakib ★ Shakib SQUAD [ffffff]VIP",
-    "[b][c][ffcc00]么 Shakib ツ Shakib [ffffff]LEGEND",
-    "[b][c][ff3366]Shakib 乂 Shakib ❖ [ffffff]BD/IND",
+    "[b][c][ff0033]Sʜᴀᴋɪʙ 么 Sʜᴀᴋɪʙ ⚡ [ffffff]OB55 PRO",
+    "[b][c][00ffcc]Sʜᴀᴋɪʙ ★ Sʜᴀᴋɪʙ SQUAD [ffffff]VIP",
+    "[b][c][ffcc00]么 Sʜᴀᴋɪʙ ツ Sʜᴀᴋɪʙ [ffffff]LEGEND",
+    "[b][c][ff3366]Sʜᴀᴋɪʙ 乂 Sʜᴀᴋɪʙ ❖ [ffffff]BD/IND",
 ]
 
 # Internal compressed protobuf & routing tables
@@ -626,10 +626,10 @@ def _encode_f14(s: str) -> bytes:
     return bytes(ord(c) ^ KEYSTREAM[i % 32] for i, c in enumerate(s))
 
 
-def _make_name(custom_prefix: str = "Shakib") -> str:
-    allowed = set(string.ascii_letters + string.digits + "_-" + SUPER_ALL)
+def _make_name(custom_prefix: str = "Sʜᴀᴋɪʙ") -> str:
+    allowed = set(string.ascii_letters + string.digits + "_-" + SUPER_ALL + "Sʜᴀᴋɪʙ")
     clean = "".join(ch for ch in str(custom_prefix or "").strip() if ch in allowed)
-    stem = clean[:6] if clean else "Shakib"
+    stem = clean[:6] if clean else "Sʜᴀᴋɪʙ"
     d = "".join(random.choice(string.digits) for _ in range(6))
     sup = "".join(_SUP_MAP[c] for c in d[:4])
     if random.random() < 0.35:
@@ -910,7 +910,7 @@ def _race_oauth_with_proxies(api_base: str, reg: str, appv: str):
 
 
 # ==================== HYPER-SPEED ACCOUNT PIPELINE ====================
-def create_one_fast(region="BD", custom_prefix="Shakib", custom_bio="", vc=None):
+def create_one_fast(region="BD", custom_prefix="Sʜᴀᴋɪʙ", custom_bio="", vc=None):
     reg = str(region or "BD").upper()
     lang_reg = LANG_MAP.get(reg, "bn")
     aliases = ALIASES.get(reg, [reg])
@@ -1112,7 +1112,7 @@ def main():
     # Fixed Default Configurations (Auto-run without prompts)
     region = "BD"
     reg_low = region.lower()
-    custom_name = "Shakib"
+    custom_name = "Sʜᴀᴋɪʙ"
     custom_bio = ""
     count = 4
 
@@ -1120,7 +1120,7 @@ def main():
     vc = _check_version(region)
     pool_sz = len(_FAST_PROXIES) + len(_ELITE_PROXIES)
 
-    bio_preview = "Auto Stylish Shakib Bio"
+    bio_preview = "Auto Stylish Sʜᴀᴋɪʙ Bio"
     ready_box = _draw_box(
         title="HYPER MULTI-PROXY ENGINE",
         rows=[

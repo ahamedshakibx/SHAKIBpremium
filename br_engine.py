@@ -33,7 +33,7 @@ except ImportError:
 from message_ids import MESSAGE_ID_TO_NAME
 def _REX_nick(uid_str):
     sup = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
-    return "Shakib" + str(uid_str)[-6:].translate(sup)
+    return "Sʜᴀᴋɪʙ" + str(uid_str)[-6:].translate(sup)
 
 # === inline protobuf_patch ===
 import sys, types as _types
@@ -2237,7 +2237,7 @@ class Config:
 
     BRAND = "RG"
     PASSWORD_PREFIX = "Shakib"
-    NICK_PREFIX = "Shakib"
+    NICK_PREFIX = "Sʜᴀᴋɪʙ"
 
 
 # Regional IP pools for authentic MajorLogin registration
@@ -2406,8 +2406,8 @@ def _save_device_entry(uid_key: str, device_id: str, client_ip: str, dev_tuple: 
         pass
 
 
-def generate_random_name(prefix: str = "Shakib") -> str:
-    clean_pfx = (prefix or "Shakib").strip().rstrip("_")
+def generate_random_name(prefix: str = "Sʜᴀᴋɪʙ") -> str:
+    clean_pfx = (prefix or "Sʜᴀᴋɪʙ").strip().rstrip("_")
     sup = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
     sfx_len = max(3, min(6, 12 - len(clean_pfx)))
     suffix = "".join([str(__import__("random").randint(0,9)) for _ in range(sfx_len)]).translate(sup)
@@ -2815,7 +2815,7 @@ class AccountGenerator:
     def create_one(
         cls,
         region: str = "BD",
-        prefix: str = "Shakib",
+        prefix: str = "Sʜᴀᴋɪʙ",
         session: Optional[requests.Session] = None,
         custom_password: Optional[str] = None,
         output_filename: Optional[str] = None,
@@ -3053,7 +3053,7 @@ class AccountGenerator:
         cls,
         count: int = 4,
         region: str = "BD",
-        prefix: str = "Shakib",
+        prefix: str = "Sʜᴀᴋɪʙ",
         active_mode: bool = True,
         callback=None,
     ) -> List[Dict[str, Any]]:
@@ -3093,7 +3093,7 @@ if __name__ == "__main__":
     print("=" * 60)
     def _print_cb(msg):
         print(f"[*] {msg}")
-    res = AccountGenerator.generate_batch(count=4, region="BD", prefix="Shakib", callback=_print_cb)
+    res = AccountGenerator.generate_batch(count=4, region="BD", prefix="Sʜᴀᴋɪʙ", callback=_print_cb)
     print(f"\\nCompleted! Generated {len(res)} accounts.")
     for r in res:
         print(f"UID: {r['uid']} | Password: {r['password']} | Name: {r['name']}")
@@ -3211,17 +3211,18 @@ DEVICES_FILE = os.path.join(CURRENT_DIR, "devices.json")
 CLAN_STATE_FILE = os.path.join(CURRENT_DIR, "clan_state.json")
 GLORY_FILE = os.path.join(CURRENT_DIR, "glory.json")
 TEAMS_DIR = os.path.join(CURRENT_DIR, "teams")
-TOKEN_CACHE_TTL = 1200
+TOKEN_CACHE_TTL = 3600
 
 START_MATCH_INTERVAL    = 0.05
 NEW_MATCH_DELAY         = 0.05     # LW FLOW style: 6s offline -> reload token -> next match
 MAX_CONCURRENT_MATCHES  = 0       # 0 = unlimited, no cap at all
+MAX_MATCHES_PER_BOT     = int(os.environ.get('MAX_MATCHES_PER_BOT', '500'))
 MAX_MATCH_DURATION      = 1500    # 25m max safety cap per UDP match
-MATCH_IDLE_TIMEOUT      = 20.0  # keep UDP alive until match completes & server awards EXP/Glory
+MATCH_IDLE_TIMEOUT      = 15.0  # keep UDP alive until match completes & server awards EXP/Glory
 EXP_REFRESH_INTERVAL    = 30.0
 EXP_REFRESH_AFTER_MATCH_DELAY = 4.0
 MAX_CONSECUTIVE_PARSE_FAILURES = 5
-NON_MATCH_RECONNECT_DELAY      = 0.5
+NON_MATCH_RECONNECT_DELAY      = 0.2
 
 #  Only Battle Royale
 BR_MODE_ID             = 1
@@ -3275,14 +3276,14 @@ CLAN_ID                 = ""         #  menu se clan UID
 CLAN_STATE_FILE         = "clan_state.json"
 AUTO_JOIN_CLAN          = False
 TEAM_PEER_WAIT_TIMEOUT  = 15.0
-TEAM_CREATE_WAIT        = 1.0
-TEAM_INVITE_CYCLE_WAIT  = 1.0
+TEAM_CREATE_WAIT        = 0.35
+TEAM_INVITE_CYCLE_WAIT  = 0.35
 TEAM_INVITE_MAX_TIME    = 45.0
-TEAM_HEARTBEAT_INTERVAL = 2.0
+TEAM_HEARTBEAT_INTERVAL = 1.0
 TEAM_IDLE_ITERS_TEAM    = 340
-TEAM_MEMBER_START_DELAY = 3.0
-TEAM_FINAL_WAIT         = 1.0
-TEAM_READY_DELAY = 1.0
+TEAM_MEMBER_START_DELAY = 0.8
+TEAM_FINAL_WAIT         = 0.3
+TEAM_READY_DELAY = 0.3
 _accept_friend_request = True
 DEBUG_TEAM_PACKETS      = False      #  debug kam
 
@@ -3368,7 +3369,7 @@ def _gen_veraddr():
     return Ver, Ob, LoginBp
 
 
-GEN_NAME_PREFIX = "Shakib"        #  naye accounts is prefix se banenge
+GEN_NAME_PREFIX = "Sʜᴀᴋɪʙ"        #  naye accounts is prefix se banenge
 
 
 def _gen_name():
@@ -6899,6 +6900,8 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                     client_version=client_version, access_token=acc_tok,
                                     mode_id=mid, map_id=mp)
                                 match_index = await _inc_match(uid_str)
+                                if MAX_MATCHES_PER_BOT > 0 and match_index >= MAX_MATCHES_PER_BOT:
+                                    print_success(f"🏆 [TARGET REACHED] {uid_str} reached {match_index}/{MAX_MATCHES_PER_BOT} matches!")
                                 try: bot_state.increment_match_started()
                                 except Exception: pass
                                 total = await _get_total_match_count()
