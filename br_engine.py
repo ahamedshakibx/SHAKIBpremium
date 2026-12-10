@@ -6754,8 +6754,11 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                     _tgt_m = int(ts.get("target_matches") or 0)
                     if _tgt_m > 0 and ts.get("bot_matches", {}).get(uid_str, 0) >= _tgt_m:
                         if active == 0:
+                            ts["target_reached"] = True
                             print_success(f"🏁 [COMPLETE] {uid_str} finished all {_tgt_m} target matches.")
-                            try: bot_state.update_status(uid_str, "PAUSED", 0)
+                            try:
+                                bot_state.update_status(uid_str, "COMPLETED", 0)
+                                bot_state.toggle_pause(uid_str, True)
                             except Exception: pass
                             return "target_reached"
                         await asyncio.sleep(2.0)
@@ -7285,7 +7288,8 @@ async def run_account_worker(ad, label, group_id=None):
             ad['account_id'], ad['token'], ad['server_time'],
             ad['aes_ak'], ad['iv_i'], region=reg, typ='ChaT')
 
-        if AUTO_JOIN_CLAN and CLAN_ID:
+        _eff_clan = str((_get_team_state(group_id).get('clan_id') if group_id else '') or CLAN_ID or '').strip()
+        if AUTO_JOIN_CLAN and _eff_clan:
             #  dedup: pehle se clan mein ho toh request mat bhejo
             _auid = str(ad.get('auth_uid') or acc_id)
             _done = set()
@@ -7302,7 +7306,7 @@ async def run_account_worker(ad, label, group_id=None):
                 for _ct in range(2):
                     try:
                         await asyncio.sleep(1.0 if _ct == 0 else 15.0)
-                        _okj, _errj = await join_clan(ad['token'], CLAN_ID)
+                        _okj, _errj = await join_clan(ad['token'], _eff_clan)
                         if _okj: break
                         if "ALREADY_IN" in str(_errj).upper():
                             print_info(f"[CLAN] {_auid} already in a clan - done")
@@ -7384,8 +7388,13 @@ async def account_loop_guest(uid, password, region_override=None, clan_override=
     if clan_override:
         CLAN_ID = str(clan_override)
         AUTO_JOIN_CLAN = True
-    if group_id and int(target_matches or 0) > 0:
-        _get_team_state(group_id)["target_matches"] = int(target_matches)
+        if group_id:
+            _get_team_state(group_id)["clan_id"] = str(clan_override)
+    if group_id:
+        ts_init = _get_team_state(group_id)
+        ts_init["target_reached"] = False
+        if int(target_matches or 0) > 0:
+            ts_init["target_matches"] = int(target_matches)
     while True:
         try:
             print_info(f"[LOGIN] Guest {uid}...")
@@ -7398,10 +7407,10 @@ async def account_loop_guest(uid, password, region_override=None, clan_override=
                 except Exception: pass
                 break
             if not ad:
-                print_error(f"Login failed {uid}, retry 15s")
-                try: bot_state.update_status(str(uid), "ERROR")
+                print_warning(f"Login rate-limited/failed {uid}, retry 5s")
+                try: bot_state.update_status(str(uid), "RETRYING")
                 except Exception: pass
-                await asyncio.sleep(15); continue
+                await asyncio.sleep(5); continue
             if region_override:
                 ad['region'] = region_override
             if ad.get('account_id'):

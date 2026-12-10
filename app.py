@@ -3721,6 +3721,12 @@ DEFAULT_SITE_SETTINGS = {
     "maintenance_mode": False,
     "imghippo_api_key": "",
     "max_concurrent_matches": 40,
+    "popup_enabled": False,
+    "popup_title": "Join Our Official Channel",
+    "popup_message": "Follow our Telegram channel for updates, giveaways & free credits!",
+    "popup_btn_text": "Join Telegram",
+    "popup_btn_url": "https://t.me/ur_shakib",
+    "popup_duration_sec": 8,
 }
 
 def load_settings() -> dict:
@@ -3759,7 +3765,7 @@ def _current_user(request):
 
 
 # ==================== TEAMS STORAGE ====================
-def save_team_file(clan_id: str, region: str, accounts: list, group_id: Optional[str] = None, owner_username: Optional[str] = None) -> str:
+def save_team_file(clan_id: str, region: str, accounts: list, group_id: Optional[str] = None, owner_username: Optional[str] = None, target_matches: int = 0) -> str:
     # Always use unique gid so same clan_id can be launched multiple times
     if group_id:
         gid = group_id
@@ -3776,6 +3782,7 @@ def save_team_file(clan_id: str, region: str, accounts: list, group_id: Optional
         "created_at": time.time(),
         "accounts": accounts,
         "owner_username": str(owner_username or ""),
+        "target_matches": int(target_matches or 0),
     }
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
@@ -5238,7 +5245,7 @@ async def account_loop_guest(uid: str, password: str, region_override: Optional[
 
 
 # ==================== FOUR-ACCOUNT SQUAD CREATION ====================
-async def create_four_accounts(region: str, clan_id: str, count: int = 4, password_prefix: str = "Shakib", owner_username: Optional[str] = None, launch_id: Optional[str] = None, custom_accounts: Optional[list] = None, target_matches: int = 0):
+async def create_four_accounts(region: str, clan_id: str, count: int = 4, password_prefix: str = "Shakib", owner_username: Optional[str] = None, launch_id: Optional[str] = None, custom_accounts: Optional[list] = None, target_matches: int = 0, bot_name_prefix: str = ""):
     bot_state.creating = True
     bot_state.create_progress = []
     bot_state.create_meta = {
@@ -5295,7 +5302,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
                 lambda: AccountGenerator.generate_batch(
                     count=count,
                     region=region,
-                    prefix="Sʜᴀᴋɪʙ",
+                    prefix=(str(bot_name_prefix).strip()[:12] if str(bot_name_prefix or "").strip() else "Sʜᴀᴋɪʙ"),
                     active_mode=True,
                     callback=_prog
                 )
@@ -5332,7 +5339,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
         chunks = [team_accounts[k:k+4] for k in range(0, len(team_accounts), 4)]
         for sq_idx, sq_accs in enumerate(chunks):
             sub_lid = launch_id if (len(chunks) == 1 or not launch_id) else f"{launch_id}_sq{sq_idx + 1}"
-            sq_gid = save_team_file(clan_id, region, sq_accs, owner_username=owner_username, group_id=sub_lid)
+            sq_gid = save_team_file(clan_id, region, sq_accs, owner_username=owner_username, group_id=sub_lid, target_matches=int(target_matches or 0))
             for _ in sq_accs:
                 squad_gids.append(sq_gid)
             _prog(f"📦 [SQUAD {sq_idx + 1}/{len(chunks)} SAVED] Group {sq_gid} ({len(sq_accs)} bots)")
@@ -5416,7 +5423,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
             ))
             bot_state.account_workers[uid_s] = task
             _prog(f"   ✓ Bot worker {i+1}/{len(accounts)} active (UID: {a['uid']})")
-            await asyncio.sleep(0.2)
+            await asyncio.sleep(1.1 if ((i + 1) % 4 == 0 and (i + 1) < len(accounts)) else 0.35)
 
         bot_state.create_meta["stage_text"] = f"Group ready · {len(accounts)}/{count} bots live!"
         _prog(f"🎉 All {len(accounts)} RG BR Rank Glory bots active & matchmaking!")
@@ -5721,6 +5728,7 @@ async def api_register(request):
         "is_admin": False,
         "credits": signup_credits,
         "guilds": [],
+        "is_premium": False,
         "created": time.time(),
     }
     save_users(users)
@@ -5764,6 +5772,7 @@ async def api_me(request):
         "credits": user_rec.get("credits", 0),
         "guilds": user_rec.get("guilds", []),
         "avatar_url": user_rec.get("avatar_url", ""),
+        "is_premium": bool(user_rec.get("is_premium", False)),
     })
 
 
@@ -5803,6 +5812,7 @@ async def api_start_guild(request):
                 })
     count = len(custom_accounts) if custom_accounts else max(1, min(49, int(body.get("count", 4))))
     target_matches = max(0, min(5000, int(body.get("target_matches", 0) or 0)))
+    bot_name_raw = str(body.get("bot_name") or "").strip()[:12]
     region = str(body.get("region", "BD")).upper()
     if not guild_id:
         return aiohttp.web.json_response({"ok": False, "error": "Guild / Clan ID is required"})
@@ -5823,11 +5833,13 @@ async def api_start_guild(request):
         "at": time.time()
     })
     save_users(users)
+    bot_name_prefix = bot_name_raw if (u.get("is_premium") and bot_name_raw) else ""
     asyncio.create_task(create_four_accounts(
         region, guild_id, count, "Shakib",
         owner_username=s["username"], launch_id=launch_id,
         custom_accounts=custom_accounts or None,
-        target_matches=target_matches
+        target_matches=target_matches,
+        bot_name_prefix=bot_name_prefix
     ))
     return aiohttp.web.json_response({"ok": True, "credits_left": u["credits"]})
 
@@ -5928,8 +5940,18 @@ async def api_teams(request):
 
         t_copy["clan_name"] = c_summary["clan_name"]
         t_copy["clan_info"] = c_summary
-        t_copy["group_glory"] = group_member_glory if group_member_glory > 0 else (total_exp_gained + matches_played * 40)
+        t_copy["group_glory"] = group_member_glory
         t_copy["group_glory_gained"] = group_member_gained
+        _tgt_m = int(t.get("target_matches") or br_engine._get_team_state(str(t.get("group_id") or cid)).get("target_matches") or 0)
+        _ts_ref = br_engine._get_team_state(str(t.get("group_id") or cid))
+        _all_done = bool(
+            _tgt_m > 0
+            and bots_live
+            and active_matches == 0
+            and (_ts_ref.get("target_reached") or all(b["status"] in ("COMPLETED", "PAUSED") and b["matches_played"] >= _tgt_m for b in bots_live))
+        )
+        t_copy["target_matches"] = _tgt_m
+        t_copy["completed"] = _all_done
         t_copy["bots_live"] = bots_live
         t_copy["alive_bots"] = alive
         t_copy["active_matches"] = active_matches
@@ -6346,7 +6368,7 @@ async def api_admin_users(request):
     if not s or not s.get("is_admin"):
         return aiohttp.web.json_response({"ok": False, "error": "Unauthorized"})
     out = [
-        {"username": k, "credits": v.get("credits", 0), "guilds": v.get("guilds", []), "created": v.get("created", 0)}
+        {"username": k, "credits": v.get("credits", 0), "is_premium": bool(v.get("is_premium", False)), "guilds": v.get("guilds", []), "created": v.get("created", 0)}
         for k, v in load_users().items()
     ]
     out.sort(key=lambda x: x.get("created", 0), reverse=True)
@@ -6515,6 +6537,120 @@ async def api_admin_get_settings(request):
     return aiohttp.web.json_response({"ok": True, "settings": load_settings()})
 
 
+
+async def api_team_restart(request):
+    try:
+        body = await request.json()
+        group_id = str(body.get("group_id", "")).strip()
+        clan_id = str(body.get("clan_id", "")).strip()
+        teams = load_all_team_files()
+        matched = [t for t in teams if (group_id and str(t.get("group_id")) == group_id) or (not group_id and clan_id and str(t.get("clan_id")) == clan_id)]
+        if not matched:
+            return aiohttp.web.json_response({"ok": False, "error": "Squad not found"})
+        restarted = 0
+        for t in matched:
+            gid = str(t.get("group_id") or t.get("clan_id") or "default")
+            cid = str(t.get("clan_id") or "")
+            reg = str(t.get("region") or "BD").upper()
+            tgt = int(t.get("target_matches") or 0)
+            ts = br_engine._get_team_state(gid)
+            ts["bot_matches"] = {}
+            ts["target_reached"] = False
+            if tgt > 0:
+                ts["target_matches"] = tgt
+            for a in t.get("accounts", []):
+                uid_s = str(a.get("uid", "")).strip()
+                pwd = str(a.get("password", "")).strip()
+                acc_id_s = str(a.get("account_id") or uid_s).strip()
+                if not uid_s or not pwd:
+                    continue
+                for k in {uid_s, acc_id_s}:
+                    if k in bot_state.account_workers:
+                        try: bot_state.account_workers[k].cancel()
+                        except Exception: pass
+                        bot_state.account_workers.pop(k, None)
+                    try: bot_state.toggle_pause(k, False)
+                    except Exception: pass
+                bot_state.update_status(acc_id_s, "CONNECTING", 0)
+                task = asyncio.create_task(br_engine.account_loop_guest(
+                    uid_s, pwd, region_override=reg, clan_override=cid, group_id=gid, target_matches=tgt
+                ))
+                bot_state.account_workers[uid_s] = task
+                restarted += 1
+                await asyncio.sleep(0.3)
+        bot_state.log(f"🔄 Restarted {restarted} bot(s) for squad {group_id or clan_id}", "info")
+        return aiohttp.web.json_response({"ok": True, "restarted": restarted})
+    except Exception as e:
+        return aiohttp.web.json_response({"ok": False, "error": str(e)})
+
+
+async def api_admin_toggle_premium(request):
+    s = _current_user(request)
+    if not s or not s.get("is_admin"):
+        return aiohttp.web.json_response({"ok": False, "error": "Unauthorized"})
+    body = await request.json()
+    username = str(body.get("username", "")).strip().lower()
+    users = load_users()
+    if username not in users:
+        return aiohttp.web.json_response({"ok": False, "error": "User not found"})
+    new_val = bool(body["is_premium"]) if "is_premium" in body else (not bool(users[username].get("is_premium", False)))
+    users[username]["is_premium"] = new_val
+    save_users(users)
+    return aiohttp.web.json_response({"ok": True, "username": username, "is_premium": new_val})
+
+
+async def api_admin_upload_image(request):
+    s = _current_user(request)
+    if not s or not s.get("is_admin"):
+        return aiohttp.web.json_response({"ok": False, "error": "Unauthorized"})
+    settings = load_settings()
+    api_key = str(settings.get("imghippo_api_key", "")).strip()
+    if not api_key:
+        return aiohttp.web.json_response({"ok": False, "error": "Save your ImgHippo API key in Site Settings first."})
+    try:
+        reader = await request.multipart()
+        field = await reader.next()
+        if not field or field.name != "file":
+            return aiohttp.web.json_response({"ok": False, "error": "No image file provided"})
+        filename = field.filename or "logo.png"
+        content_type = field.headers.get("Content-Type", "image/png")
+        chunks = []
+        total_size = 0
+        while True:
+            chunk = await field.read_chunk(65536)
+            if not chunk:
+                break
+            total_size += len(chunk)
+            if total_size > 5 * 1024 * 1024:
+                return aiohttp.web.json_response({"ok": False, "error": "Image too large (max 5MB)"})
+            chunks.append(chunk)
+        img_bytes = b"".join(chunks)
+        loop = asyncio.get_running_loop()
+        def _do_up():
+            import requests as _req
+            return _req.post(
+                "https://api.imghippo.com/v1/upload",
+                headers={"X-API-Key": api_key},
+                files={"file": (filename, img_bytes, content_type)},
+                data={"title": "site_logo"},
+                timeout=25,
+            )
+        resp = await loop.run_in_executor(None, _do_up)
+        if resp.status_code >= 400:
+            return aiohttp.web.json_response({"ok": False, "error": f"ImgHippo upload failed (HTTP {resp.status_code})"})
+        rj = resp.json()
+        data = rj.get("data") or {}
+        img_obj = data.get("image") if isinstance(data.get("image"), dict) else {}
+        url = str(data.get("direct_url") or img_obj.get("url") or data.get("url") or data.get("view_url") or "").strip()
+        if url.startswith("http://"):
+            url = "https://" + url[7:]
+        if not url:
+            return aiohttp.web.json_response({"ok": False, "error": "ImgHippo did not return a URL"})
+        return aiohttp.web.json_response({"ok": True, "url": url})
+    except Exception as e:
+        return aiohttp.web.json_response({"ok": False, "error": str(e)})
+
+
 async def api_admin_save_settings(request):
     s = _current_user(request)
     if not s or not s.get("is_admin"):
@@ -6547,6 +6683,21 @@ async def api_admin_save_settings(request):
             mcm = max(1, min(120, int(body["max_concurrent_matches"])))
             cur["max_concurrent_matches"] = mcm
             br_engine.MAX_CONCURRENT_MATCHES = mcm
+        except Exception:
+            pass
+    if "popup_enabled" in body:
+        cur["popup_enabled"] = bool(body["popup_enabled"])
+    if "popup_title" in body:
+        cur["popup_title"] = str(body["popup_title"]).strip()[:100]
+    if "popup_message" in body:
+        cur["popup_message"] = str(body["popup_message"]).strip()[:400]
+    if "popup_btn_text" in body:
+        cur["popup_btn_text"] = str(body["popup_btn_text"]).strip()[:40]
+    if "popup_btn_url" in body:
+        cur["popup_btn_url"] = str(body["popup_btn_url"]).strip()[:300]
+    if "popup_duration_sec" in body:
+        try:
+            cur["popup_duration_sec"] = max(2, min(60, int(body["popup_duration_sec"])))
         except Exception:
             pass
     save_settings(cur)
@@ -6592,6 +6743,9 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_post("/api/account/restart", api_account_restart)
     app.router.add_get("/api/teams", api_teams)
     app.router.add_post("/api/team/delete", api_team_delete)
+    app.router.add_post("/api/team/restart", api_team_restart)
+    app.router.add_post("/api/admin/toggle_premium", api_admin_toggle_premium)
+    app.router.add_post("/api/admin/upload_image", api_admin_upload_image)
     app.router.add_get("/api/clan/info", api_clan_info)
 
     # User & Auth APIs
