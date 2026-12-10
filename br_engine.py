@@ -3215,7 +3215,7 @@ TOKEN_CACHE_TTL = 14400
 
 START_MATCH_INTERVAL    = 0.05
 NEW_MATCH_DELAY         = 0.05     # LW FLOW style: 6s offline -> reload token -> next match
-MAX_CONCURRENT_MATCHES  = int(os.environ.get('MAX_CONCURRENT_MATCHES', '60'))  # 40 live slots: high speed + below 50-socket wall
+MAX_CONCURRENT_MATCHES  = int(os.environ.get('MAX_CONCURRENT_MATCHES', '40'))  # 40 live slots: high speed + below 50-socket wall
 MAX_MATCHES_PER_BOT     = int(os.environ.get('MAX_MATCHES_PER_BOT', '2000'))
 MAX_MATCH_DURATION      = int(os.environ.get('MAX_MATCH_DURATION', '720'))    # 12m cap: enough for natural finish + faster slot turnover
 MATCH_IDLE_TIMEOUT      = 10.0  # fast recycle once server stops sending packets

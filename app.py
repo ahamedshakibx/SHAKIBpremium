@@ -3720,7 +3720,7 @@ DEFAULT_SITE_SETTINGS = {
     "registration_enabled": True,
     "maintenance_mode": False,
     "imghippo_api_key": "",
-    "max_concurrent_matches": 60,
+    "max_concurrent_matches": 40,
 }
 
 def load_settings() -> dict:
@@ -6099,23 +6099,45 @@ def _save_clan_history(data: dict) -> None:
         pass
 
 
-def _pick_clan_auth(region: str = "BD") -> Tuple[str, str]:
+def _pick_clan_auth_candidates(region: str = "BD", limit: int = 5) -> List[Tuple[str, str]]:
     reg = str(region or "BD").upper()
     default_url = "https://client.ind.freefiremobile.com" if reg == "IND" else (
         "https://client.us.freefiremobile.com" if reg in ("BR", "US", "NA") else "https://clientbp.ppmainecoonghj.com"
     )
+    reg_matched: List[Tuple[str, str]] = []
+    others: List[Tuple[str, str]] = []
+    seen = set()
+
+    def _add(tok_val, srv_val, item_reg=""):
+        t = str(tok_val or "").strip()
+        if not t or t in seen:
+            return
+        seen.add(t)
+        s = str(srv_val or default_url).rstrip("/")
+        ir = str(item_reg or "").upper()
+        if ir == reg:
+            reg_matched.append((t, s))
+        else:
+            others.append((t, s))
+
+    for acc in list(bot_state.accounts.values()):
+        if isinstance(acc, dict):
+            _add(acc.get("token") or acc.get("jwt_token"), acc.get("server_url") or default_url, acc.get("region") or "")
     for src in (list(bot_state.account_credentials.values()), list(_load_token_cache().values())):
         for item in src:
-            if not isinstance(item, dict):
-                continue
-            tok = item.get("token") or item.get("jwt_token")
-            if tok:
-                srv = item.get("server_url") or default_url
-                return str(tok), str(srv).rstrip("/")
-    for acc in bot_state.accounts.values():
-        tok = acc.get("token")
-        if tok:
-            return str(tok), default_url
+            if isinstance(item, dict):
+                _add(item.get("token") or item.get("jwt_token"), item.get("server_url") or default_url, item.get("region") or "")
+    return (reg_matched + others)[:limit]
+
+
+def _pick_clan_auth(region: str = "BD") -> Tuple[str, str]:
+    cands = _pick_clan_auth_candidates(region, limit=1)
+    if cands:
+        return cands[0]
+    reg = str(region or "BD").upper()
+    default_url = "https://client.ind.freefiremobile.com" if reg == "IND" else (
+        "https://client.us.freefiremobile.com" if reg in ("BR", "US", "NA") else "https://clientbp.ppmainecoonghj.com"
+    )
     return "", default_url
 
 
@@ -6140,59 +6162,61 @@ async def fetch_clan_info_live(clan_id: str, region: str = "BD", force: bool = F
 
     info_res: Dict[str, Any] = {}
     member_glory_map: Dict[str, int] = {}
-    tok, base_url = _pick_clan_auth(region)
-    if tok:
-        try:
-            req_msg = infoClan_pb2.GuildReq()
-            req_msg.guildId = int(cid)
-            req_msg.garena = 1
-            payload = AES.new(AES_KEY, AES.MODE_CBC, AES_IV).encrypt(pad(req_msg.SerializeToString(), AES.block_size))
-            hdrs = {
-                "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
-                "Accept": "*/*",
-                "Accept-Encoding": "deflate, gzip",
-                "Authorization": f"Bearer {tok}",
-                "Content-Type": "application/x-www-form-urlencoded",
-                "X-GA": "v1 1",
-                "X-GA-SV": str(int(now)),
-                "ReleaseVersion": "OB55",
-                "X-Unity-Version": "2018.4.12f1",
-                "Host": base_url.replace("https://", "").replace("http://", "").split("/")[0],
-            }
-            async with httpx.AsyncClient(timeout=8.0, verify=False) as hc:
-                r = await hc.post(f"{base_url}/GetClanMainPageInfo", headers=hdrs, content=payload)
-                if r.status_code == 200 and r.content and len(r.content) >= 10:
-                    resp_pb = infoClan_pb2.GuildInfoResponse()
-                    resp_pb.ParseFromString(r.content)
-                    gi = resp_pb.guildInfo
-                    if gi and (gi.clanName or gi.clanId):
-                        info_res = {
-                            "clan_id": str(gi.clanId or cid),
-                            "clan_name": str(gi.clanName or f"Guild {cid}"),
-                            "captain_uid": int(gi.captainUid or 0),
-                            "level": int(gi.clanLevel or 1),
-                            "capacity": int(gi.capacity or 55),
-                            "member_count": int(gi.memberNum or 0),
-                            "slogan": str(gi.slogan or gi.description or ""),
-                            "region": str(gi.region or region or "BD"),
-                            "honor_points": int(gi.honorPoints or 0),
-                            "total_glory": int(gi.totalActivity or 0),
-                            "weekly_glory": int(gi.weeklyActivity or 0),
-                            "next_reward_at": int(resp_pb.nextRewardAt or 0),
-                        }
+    candidates = _pick_clan_auth_candidates(region, limit=5)
+    if candidates:
+        req_msg = infoClan_pb2.GuildReq()
+        req_msg.guildId = int(cid)
+        req_msg.garena = 1
+        payload = AES.new(AES_KEY, AES.MODE_CBC, AES_IV).encrypt(pad(req_msg.SerializeToString(), AES.block_size))
+        async with httpx.AsyncClient(timeout=8.0, verify=False) as hc:
+            for tok, base_url in candidates:
                 try:
-                    rm = await hc.post(f"{base_url}/GetClanMembers", headers=hdrs, content=payload)
-                    if rm.status_code == 200 and rm.content and len(rm.content) >= 10:
-                        m_pb = infoClan_pb2.GuildInfoResponse()
-                        m_pb.ParseFromString(rm.content)
-                        for m in m_pb.members:
-                            muid = str(getattr(m.basicInfo, "uid", 0) or 0)
-                            if muid and muid != "0":
-                                member_glory_map[muid] = int(getattr(m, "weeklyActivity", 0) or getattr(m, "contribution", 0) or 0)
+                    hdrs = {
+                        "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
+                        "Accept": "*/*",
+                        "Accept-Encoding": "deflate, gzip",
+                        "Authorization": f"Bearer {tok}",
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        "X-GA": "v1 1",
+                        "X-GA-SV": str(int(now)),
+                        "ReleaseVersion": "OB55",
+                        "X-Unity-Version": "2018.4.12f1",
+                        "Host": base_url.replace("https://", "").replace("http://", "").split("/")[0],
+                    }
+                    r = await hc.post(f"{base_url}/GetClanMainPageInfo", headers=hdrs, content=payload)
+                    if r.status_code == 200 and r.content and len(r.content) >= 10:
+                        resp_pb = infoClan_pb2.GuildInfoResponse()
+                        resp_pb.ParseFromString(r.content)
+                        gi = resp_pb.guildInfo
+                        if gi and (gi.clanName or gi.clanId):
+                            info_res = {
+                                "clan_id": str(gi.clanId or cid),
+                                "clan_name": str(gi.clanName or f"Guild {cid}"),
+                                "captain_uid": int(gi.captainUid or 0),
+                                "level": int(gi.clanLevel or 1),
+                                "capacity": int(gi.capacity or 55),
+                                "member_count": int(gi.memberNum or 0),
+                                "slogan": str(gi.slogan or gi.description or ""),
+                                "region": str(gi.region or region or "BD"),
+                                "honor_points": int(gi.honorPoints or 0),
+                                "total_glory": int(gi.totalActivity or 0),
+                                "weekly_glory": int(gi.weeklyActivity or 0),
+                                "next_reward_at": int(resp_pb.nextRewardAt or 0),
+                            }
+                            try:
+                                rm = await hc.post(f"{base_url}/GetClanMembers", headers=hdrs, content=payload)
+                                if rm.status_code == 200 and rm.content and len(rm.content) >= 10:
+                                    m_pb = infoClan_pb2.GuildInfoResponse()
+                                    m_pb.ParseFromString(rm.content)
+                                    for m in m_pb.members:
+                                        muid = str(getattr(m.basicInfo, "uid", 0) or 0)
+                                        if muid and muid != "0":
+                                            member_glory_map[muid] = int(getattr(m, "weeklyActivity", 0) or getattr(m, "contribution", 0) or 0)
+                            except Exception:
+                                pass
+                            break
                 except Exception:
-                    pass
-        except Exception:
-            pass
+                    continue
 
     if not info_res:
         info_res = dict(ch.get("last_info") or {})
@@ -6252,8 +6276,10 @@ async def fetch_clan_info_live(clan_id: str, region: str = "BD", force: bool = F
     hist[cid] = ch
     _save_clan_history(hist)
 
+    live_fetched = bool(info_res.get("clan_name") and not str(info_res.get("clan_name", "")).startswith(f"Guild {cid}"))
     out = {
         "ok": True,
+        "live": live_fetched,
         **info_res,
         "initial_total_glory": init_t,
         "initial_weekly_glory": init_w,
@@ -6263,7 +6289,10 @@ async def fetch_clan_info_live(clan_id: str, region: str = "BD", force: bool = F
         "member_glory": ch.get("member_glory", {}),
         "updated_at": int(now),
     }
-    _clan_info_cache[cid] = {"ts": now, "data": out}
+    if live_fetched:
+        _clan_info_cache[cid] = {"ts": now, "data": out}
+    else:
+        _clan_info_cache.pop(cid, None)
     return out
 
 
@@ -6457,7 +6486,17 @@ async def api_upload_avatar(request):
             return aiohttp.web.json_response({"ok": False, "error": f"ImgHippo upload failed (HTTP {resp.status_code})"})
         rj = resp.json()
         data = rj.get("data") or {}
-        avatar_url = str(data.get("url") or data.get("view_url") or "").strip()
+        img_obj = data.get("image") if isinstance(data.get("image"), dict) else {}
+        avatar_url = str(
+            data.get("direct_url")
+            or img_obj.get("url")
+            or data.get("url")
+            or data.get("view_url")
+            or rj.get("url")
+            or ""
+        ).strip()
+        if avatar_url.startswith("http://"):
+            avatar_url = "https://" + avatar_url[7:]
         if not avatar_url:
             return aiohttp.web.json_response({"ok": False, "error": rj.get("message") or "ImgHippo did not return an image URL"})
         users = load_users()
