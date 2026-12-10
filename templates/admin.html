@@ -517,7 +517,13 @@ body{
             </div>
             <div class="field-row">
                 <div class="field"><label>Telegram URL</label><input id="set-tg-url" type="url" placeholder="https://t.me/ur_shakib"></div>
-                <div class="field"><label>Logo Image URL</label><input id="set-logo-url" type="url" placeholder="https://i.imghippo.com/files/PAQ2100Ml.png"></div>
+                <div class="field">
+                    <label>Logo Image URL (or Upload via ImgHippo)</label>
+                    <div style="display:flex;gap:8px;align-items:center">
+                        <input id="set-logo-url" type="url" placeholder="https://i.imghippo.com/files/PAQ2100Ml.png" style="flex:1">
+                        <label class="btn btn-sm btn-gold" style="cursor:pointer;white-space:nowrap;margin:0"><i class="fa-solid fa-cloud-arrow-up"></i> Upload<input id="admin-logo-file" type="file" accept="image/*" style="display:none" onchange="uploadAdminLogo(this)"></label>
+                    </div>
+                </div>
             </div>
             <div class="field-row">
                 <div class="field"><label>ImgHippo API Key (User Avatars)</label><input id="set-imghippo-key" type="password" placeholder="Enter ImgHippo API Key"></div>
@@ -526,6 +532,19 @@ body{
             <div style="display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 14px;font-size:12.5px;font-weight:700;color:var(--dim)">
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="set-reg-enabled" type="checkbox" checked> Allow New Registrations</label>
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="set-maint-mode" type="checkbox"> Maintenance Mode</label>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="set-popup-enabled" type="checkbox"> Show Dashboard Popup</label>
+            </div>
+            <div style="padding:12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:14px">
+                <div style="font-size:11.5px;font-weight:800;color:var(--gold2);margin-bottom:10px"><i class="fa-solid fa-bullhorn" style="margin-right:6px"></i>Dashboard Follow / Promo Popup Settings</div>
+                <div class="field-row">
+                    <div class="field"><label>Popup Title</label><input id="set-popup-title" type="text" placeholder="Join Our Official Channel"></div>
+                    <div class="field"><label>Auto-Close Duration (seconds)</label><input id="set-popup-duration" type="number" min="2" max="60" value="8"></div>
+                </div>
+                <div class="field"><label>Popup Message</label><input id="set-popup-msg" type="text" placeholder="Follow our Telegram channel for updates &amp; free credits!"></div>
+                <div class="field-row">
+                    <div class="field"><label>Button Text</label><input id="set-popup-btn-text" type="text" placeholder="Join Telegram"></div>
+                    <div class="field"><label>Button Link (Telegram / Social URL)</label><input id="set-popup-btn-url" type="url" placeholder="https://t.me/ur_shakib"></div>
+                </div>
             </div>
             <button class="btn btn-gold" style="width:100%;justify-content:center" onclick="saveSiteSettings()"><i class="fa-solid fa-floppy-disk"></i> Save Site Settings</button>
             <div id="set-msg" class="msg"></div>
@@ -644,10 +663,21 @@ async function loadSiteSettings(){
         if(reg && document.activeElement !== reg) reg.checked = s.registration_enabled !== false;
         const maint = document.getElementById("set-maint-mode");
         if(maint && document.activeElement !== maint) maint.checked = !!s.maintenance_mode;
+        setVal("set-popup-title", s.popup_title || "Join Our Official Channel");
+        setVal("set-popup-msg", s.popup_message || "");
+        setVal("set-popup-btn-text", s.popup_btn_text || "Join Telegram");
+        setVal("set-popup-btn-url", s.popup_btn_url || "");
+        setVal("set-popup-duration", s.popup_duration_sec ?? 8);
+        const popEn = document.getElementById("set-popup-enabled");
+        if(popEn && document.activeElement !== popEn) popEn.checked = !!s.popup_enabled;
         if(s.app_name){
             document.querySelector(".tb-name").innerText = s.app_name + " ADMIN";
             document.querySelector(".lg-title").innerText = s.app_name;
             document.title = s.app_name + " — Master Admin Panel";
+        }
+        if(s.logo_url){
+            document.querySelectorAll("img").forEach(im => { if((im.src||"").includes("imghippo") || im.closest(".tb-logo,.lg-logo")) im.src = s.logo_url; });
+            const fav = document.querySelector("link[rel='icon']"); if(fav) fav.href = s.logo_url;
         }
     }catch(e){}
 }
@@ -665,7 +695,13 @@ async function saveSiteSettings(){
         imghippo_api_key: document.getElementById("set-imghippo-key").value.trim(),
         max_concurrent_matches: parseInt(document.getElementById("set-max-concurrent").value, 10) || 40,
         registration_enabled: document.getElementById("set-reg-enabled").checked,
-        maintenance_mode: document.getElementById("set-maint-mode").checked
+        maintenance_mode: document.getElementById("set-maint-mode").checked,
+        popup_enabled: document.getElementById("set-popup-enabled").checked,
+        popup_title: document.getElementById("set-popup-title").value.trim(),
+        popup_message: document.getElementById("set-popup-msg").value.trim(),
+        popup_btn_text: document.getElementById("set-popup-btn-text").value.trim(),
+        popup_btn_url: document.getElementById("set-popup-btn-url").value.trim(),
+        popup_duration_sec: parseInt(document.getElementById("set-popup-duration").value, 10) || 8
     };
     try{
         const r = await fetch("/api/admin/settings", {
@@ -885,17 +921,22 @@ async function loadUsers(){
     if(!d.ok || !d.users || !d.users.length){ box.innerHTML = '<div class="empty">No users yet</div>'; return; }
     box.innerHTML = d.users.map(u => {
         const banned = !!(u.banned || u.is_banned);
+        const prem = !!u.is_premium;
         const devId = u.device_id || u.deviceId || "";
         return `<div class="row ${banned ? 'banned-row' : ''}">
             <div>
                 <div class="user-name">
                     ${esc(u.username)}
+                    ${prem ? '<span class="badge-ok" style="background:rgba(248,198,78,.18);color:var(--gold2);border:1px solid rgba(248,198,78,.4)"><i class="fa-solid fa-crown"></i> PREMIUM</span>' : ''}
                     ${banned ? '<span class="badge-ban">BANNED</span>' : '<span class="badge-ok">ACTIVE</span>'}
                 </div>
                 <div class="user-meta">${(u.guilds||[]).length} squads launched${devId ? ` • Device: ${esc(devId.slice(0,14))}…` : ""}</div>
             </div>
             <div class="user-right">
                 <div class="user-cred">${esc(u.credits)}</div>
+                <button class="btn btn-sm ${prem ? 'btn-danger' : 'btn-gold'}" onclick="togglePremium('${esc(u.username)}',${!prem})" title="Toggle Premium">
+                    <i class="fa-solid fa-crown"></i> ${prem ? 'Remove Premium' : 'Make Premium'}
+                </button>
                 <button class="btn btn-sm ${banned ? 'btn-gold' : 'btn-danger'}" onclick="toggleUserBan('${esc(u.username)}','${esc(devId)}',${banned})">
                     <i class="fa-solid ${banned ? 'fa-unlock' : 'fa-ban'}"></i> ${banned ? 'Unban' : 'Ban'}
                 </button>
@@ -915,6 +956,33 @@ document.getElementById("admin-search").addEventListener("input", e => {
     const q = e.target.value.trim().toLowerCase();
     document.querySelectorAll(".scroll .row").forEach(r => r.hidden = q && !r.textContent.toLowerCase().includes(q));
 });
+
+async function togglePremium(username, enable){
+    try{
+        const r = await fetch("/api/admin/toggle_premium", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({username, is_premium: enable})});
+        const d = await r.json();
+        if(d.ok){ toast((enable ? "Granted Premium to " : "Removed Premium from ") + username); loadUsers(); }
+        else toast(d.error || "Failed", "error");
+    }catch(e){ toast("Network error", "error"); }
+}
+async function uploadAdminLogo(inp){
+    if(!inp.files || !inp.files.length) return;
+    const fd = new FormData();
+    fd.append("file", inp.files[0]);
+    toast("Uploading logo to ImgHippo...");
+    try{
+        const r = await fetch("/api/admin/upload_image", {method:"POST", body:fd});
+        const d = await r.json();
+        if(d.ok && d.url){
+            document.getElementById("set-logo-url").value = d.url;
+            toast("Logo uploaded! Click Save Site Settings to apply.");
+        } else {
+            toast(d.error || "Upload failed", "error");
+        }
+    }catch(e){ toast("Network error", "error"); }
+    inp.value = "";
+}
+
 async function manualRefreshAdmin(){ await refreshAll(); toast("Refreshed"); }
 async function logout(){ await fetch("/api/auth/logout", {method:"POST"}); location.href = "/admin-panel"; }
 document.getElementById("pw-toggle").onclick = () => {

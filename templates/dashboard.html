@@ -850,6 +850,13 @@ body{
         </div>
       </div>
 
+      <div class="field" id="prem-bot-name-wrap" style="margin-bottom:12px">
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span><i class="fa-solid fa-wand-magic-sparkles" style="margin-right:4px;color:var(--gold)"></i>Custom Bot Name (Optional)</span>
+          <span id="prem-bot-badge" style="font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(248,198,78,.15);color:var(--gold2);border:1px solid rgba(248,198,78,.35)">PREMIUM ONLY</span>
+        </label>
+        <input id="g-bot-name" type="text" maxlength="12" placeholder="Enter custom bot prefix (e.g. KING)" disabled>
+      </div>
       <div class="row-2">
         <div class="field">
           <label><i class="fa-solid fa-file-code" style="margin-right:4px"></i>Optional: Guest .dat Files</label>
@@ -938,10 +945,10 @@ body{
     <div class="card">
       <div class="card-head"><div class="card-ic"><i class="fa-solid fa-camera"></i></div><div class="card-title">Profile Picture</div></div>
       <div class="field" style="margin-bottom:12px">
-        <label>Select Image (PNG, JPG, WEBP · Max 5MB)</label>
-        <input id="avatar-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="padding:10px">
+        <label>Select Image (Auto Square Crop &amp; Adjust · Max 5MB)</label>
+        <input id="avatar-file-input" type="file" accept="image/png,image/jpeg,image/webp" style="padding:10px" onchange="openAvatarCropper(this)">
       </div>
-      <button class="launch-btn" id="avatar-upload-btn" type="button" onclick="uploadAvatar()"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Profile Picture</button>
+      <button class="launch-btn" id="avatar-upload-btn" type="button" onclick="document.getElementById('avatar-file-input').click()"><i class="fa-solid fa-crop-simple"></i> Choose &amp; Crop Profile Picture</button>
       <div id="avatar-msg" class="msg"></div>
     </div>
 
@@ -1049,7 +1056,7 @@ body{
 </div>
 
 <script>
-const LOGO_SRC = "https://i.imghippo.com/files/PAQ2100Ml.png";
+let LOGO_SRC = "https://i.imghippo.com/files/PAQ2100Ml.png";
 
 /* Mini Logo Cursor Controller */
 (() => {
@@ -1151,12 +1158,138 @@ async function loadMe(){
     document.getElementById("acc-credits").innerText = d.credits;
     document.getElementById("avatar-uname").innerText = "@" + d.username;
     if(d.is_admin){ document.getElementById("admin-entry-card").style.display = "block"; }
+    const accEl = document.getElementById("acc-username");
+    if(accEl){
+      accEl.innerHTML = esc(d.username) + (d.is_premium ? ' <span style="font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(248,198,78,.18);color:var(--gold2);border:1px solid rgba(248,198,78,.4);margin-left:6px"><i class=\'fa-solid fa-crown\'></i> PREMIUM</span>' : '');
+    }
+    const bnInp = document.getElementById("g-bot-name");
+    const bnBadge = document.getElementById("prem-bot-badge");
+    if(bnInp){
+      bnInp.disabled = !d.is_premium;
+      bnInp.placeholder = d.is_premium ? "Enter custom bot prefix (e.g. KING)" : "Premium required — ask Admin to enable";
+      if(!d.is_premium) bnInp.value = "";
+    }
+    if(bnBadge){
+      bnBadge.innerText = d.is_premium ? "PREMIUM ACTIVE" : "PREMIUM ONLY";
+      bnBadge.style.color = d.is_premium ? "var(--green)" : "var(--gold2)";
+    }
     updateLaunchButton();
   }catch(e){ location.href = "/login"; }
 }
 
 
 let customDatAccounts = [];
+
+
+let _cropImg = null, _cropZoom = 1, _cropOffX = 0, _cropOffY = 0, _cropDragging = false, _cropLastX = 0, _cropLastY = 0;
+
+function openAvatarCropper(inp){
+  if(!inp.files || !inp.files.length) return;
+  const file = inp.files[0];
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    const img = new Image();
+    img.onload = function(){
+      _cropImg = img;
+      _cropZoom = 1;
+      _cropOffX = 0;
+      _cropOffY = 0;
+      const z = document.getElementById("crop-zoom");
+      if(z) z.value = "1";
+      drawCropCanvas();
+      document.getElementById("crop-modal-bg").classList.add("active");
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function closeCropModal(){
+  document.getElementById("crop-modal-bg")?.classList.remove("active");
+  const inp = document.getElementById("avatar-file-input");
+  if(inp) inp.value = "";
+}
+function drawCropCanvas(){
+  const cv = document.getElementById("crop-canvas");
+  if(!cv || !_cropImg) return;
+  const ctx = cv.getContext("2d");
+  const S = cv.width;
+  ctx.clearRect(0, 0, S, S);
+  const baseScale = Math.max(S / _cropImg.width, S / _cropImg.height);
+  const scale = baseScale * _cropZoom;
+  const dw = _cropImg.width * scale;
+  const dh = _cropImg.height * scale;
+  const maxOx = Math.max(0, (dw - S) / 2);
+  const maxOy = Math.max(0, (dh - S) / 2);
+  _cropOffX = Math.max(-maxOx, Math.min(maxOx, _cropOffX));
+  _cropOffY = Math.max(-maxOy, Math.min(maxOy, _cropOffY));
+  const x = (S - dw) / 2 + _cropOffX;
+  const y = (S - dh) / 2 + _cropOffY;
+  ctx.drawImage(_cropImg, x, y, dw, dh);
+}
+document.getElementById("crop-zoom")?.addEventListener("input", e=>{
+  _cropZoom = parseFloat(e.target.value) || 1;
+  drawCropCanvas();
+});
+(function initCropDrag(){
+  const cv = document.getElementById("crop-canvas");
+  if(!cv) return;
+  const start = (x, y) => { _cropDragging = true; _cropLastX = x; _cropLastY = y; };
+  const move = (x, y) => {
+    if(!_cropDragging) return;
+    _cropOffX += x - _cropLastX;
+    _cropOffY += y - _cropLastY;
+    _cropLastX = x; _cropLastY = y;
+    drawCropCanvas();
+  };
+  const end = () => { _cropDragging = false; };
+  cv.addEventListener("mousedown", e => start(e.clientX, e.clientY));
+  window.addEventListener("mousemove", e => move(e.clientX, e.clientY));
+  window.addEventListener("mouseup", end);
+  cv.addEventListener("touchstart", e => { if(e.touches[0]) start(e.touches[0].clientX, e.touches[0].clientY); }, {passive:true});
+  cv.addEventListener("touchmove", e => { if(e.touches[0]) move(e.touches[0].clientX, e.touches[0].clientY); }, {passive:true});
+  cv.addEventListener("touchend", end);
+})();
+
+async function cropAndUploadAvatar(){
+  if(!_cropImg) return;
+  const btn = document.getElementById("crop-save-btn");
+  const msg = document.getElementById("avatar-msg");
+  const out = document.createElement("canvas");
+  out.width = 512; out.height = 512;
+  const ctx = out.getContext("2d");
+  const S = 512, previewS = 260;
+  const baseScale = Math.max(S / _cropImg.width, S / _cropImg.height);
+  const scale = baseScale * _cropZoom;
+  const dw = _cropImg.width * scale;
+  const dh = _cropImg.height * scale;
+  const ratio = S / previewS;
+  const x = (S - dw) / 2 + _cropOffX * ratio;
+  const y = (S - dh) / 2 + _cropOffY * ratio;
+  ctx.drawImage(_cropImg, x, y, dw, dh);
+  btn.disabled = true;
+  out.toBlob(async (blob)=>{
+    try{
+      const fd = new FormData();
+      fd.append("file", blob, "avatar_cropped.png");
+      const r = await fetch("/api/user/avatar", {method:"POST", body:fd});
+      const d = await r.json();
+      if(d.ok && d.avatar_url){
+        me.avatar_url = d.avatar_url;
+        renderUserAvatar(d.avatar_url, me.username);
+        if(msg){ msg.className = "msg ok"; msg.innerText = "✅ Profile picture cropped & updated!"; }
+        toast("Profile picture updated!", "success");
+        closeCropModal();
+      } else {
+        if(msg){ msg.className = "msg err"; msg.innerText = "❌ " + (d.error || "Upload failed"); }
+        toast(d.error || "Upload failed", "error");
+      }
+    }catch(e){
+      toast("Network error", "error");
+    }finally{
+      btn.disabled = false;
+    }
+  }, "image/png", 0.92);
+}
 
 function renderUserAvatar(url, username){
   const tbAv = document.getElementById("tb-avatar");
@@ -1341,7 +1474,11 @@ function _patchSlot(el, nextHtml){
   el.innerHTML = nextHtml;
 }
 
+let _allTeamsLatest = [], _lastAccs = [], _lastLogs = [], _lastStats = {};
 function renderGroups(teams, accs, logs, statsData){
+  _allTeamsLatest = Array.isArray(teams) ? teams : [];
+  _lastAccs = accs || []; _lastLogs = logs || []; _lastStats = statsData || {};
+  teams = _allTeamsLatest.filter(t => !t.completed);
   const box = document.getElementById("groups-list");
   document.getElementById("groups-count").innerText = teams.length;
 
@@ -1393,21 +1530,18 @@ function renderGloryChartCard(cid, cInfo, groupGlorySum, matchesDoneSum, activeM
   const curT = Number(cInfo.total_glory || 0);
   const histPts = Array.isArray(cInfo.history) ? cInfo.history : [];
 
-  const effectiveGain = Math.max(gainW, groupGlorySum);
-  const effectiveCurW = curW > 0 ? curW : (initW + effectiveGain);
-  const maxBar = Math.max(effectiveCurW, initW, effectiveGain, 1);
+  const realGain = gainW > 0 ? gainW : groupGlorySum;
+  const effectiveCurW = curW;
+  const maxBar = Math.max(effectiveCurW, initW, realGain, 1);
   const initPct = initW > 0 ? Math.max(4, Math.round((initW / maxBar) * 100)) : 0;
   const curPct = effectiveCurW > 0 ? Math.max(4, Math.round((effectiveCurW / maxBar) * 100)) : 0;
-  const gainPct = effectiveGain > 0 ? Math.max(8, Math.round((effectiveGain / maxBar) * 100)) : 0;
+  const gainPct = realGain > 0 ? Math.max(8, Math.round((realGain / maxBar) * 100)) : 0;
 
-  let vals = histPts.map(p => Number(p.weekly_glory || p.total_glory || 0));
+  let vals = histPts.map(p => Number(p.weekly_glory || 0));
   let labels = histPts.map(p => p.time || "");
-  const allEqual = vals.length > 0 && Math.min(...vals) === Math.max(...vals);
-  if (vals.length < 2 || (allEqual && effectiveGain > 0)) {
-    const base = initW > 0 ? initW : 0;
-    const end = effectiveCurW > base ? effectiveCurW : (base + effectiveGain);
-    vals = [base, Math.round(base + (end - base) * 0.45), end];
-    labels = ["Started", "Live", "Now"];
+  if (vals.length < 2) {
+    vals = [initW, effectiveCurW];
+    labels = ["Started", "Live"];
   }
   const minV = Math.min(...vals);
   const maxV = Math.max(...vals, minV + 1);
@@ -1425,7 +1559,7 @@ function renderGloryChartCard(cid, cInfo, groupGlorySum, matchesDoneSum, activeM
   <div class="glory-chart-card">
     <div class="gcc-head">
       <div class="gcc-title"><i class="fa-solid fa-chart-line"></i>Weekly Glory Progress Chart</div>
-      <span style="font:700 10px JetBrains Mono,monospace;color:var(--dim)">Clan Total: ${curT.toLocaleString()}</span>
+      <span style="font:700 10px JetBrains Mono,monospace;color:var(--dim)">Live: ${activeMatchesSum} · Matches: ${matchesDoneSum} · Total: ${curT.toLocaleString()}</span>
     </div>
     <div class="gcc-kpis">
       <div class="gcc-kpi"><div class="l">Started Glory</div><div class="v">${initW.toLocaleString()}</div></div>
@@ -1572,7 +1706,7 @@ function renderGuildCard(team, accs, logs, statsData){
     activeMatches = Math.max(0, ...matchedBots.map(b => Number(b.active_matches || 0)));
     matchesDone = Math.max(0, ...matchedBots.map(b => Number(b.matches_played ?? b.matches ?? 0)));
   }
-  const displaySquadGlory = squadGlorySum > 0 ? squadGlorySum : Number(team.group_glory || team.total_gained_exp || 0);
+  const displaySquadGlory = squadGlorySum > 0 ? squadGlorySum : Number(team.group_glory || 0);
   const maxM = Number(window.maxConcurrentMatches || 0);
 
   let runningBadge = `<div class="gc-running"><span class="d"></span>RUNNING</div>`;
@@ -1582,7 +1716,8 @@ function renderGuildCard(team, accs, logs, statsData){
 
   const uptimeStr = fmtUptime(Number(team.uptime_seconds || (statsData && statsData.uptime) || 0));
   const lastMatch = activeMatches > 0 ? `${activeMatches} Live` : "Ready";
-  const goalPct = Math.max(5, Math.min(100, ((displaySquadGlory + matchesDone * 50) % 100) || 15));
+  const tgtM = Number(team.target_matches || 0);
+  const goalPct = tgtM > 0 ? Math.max(4, Math.min(100, Math.round((matchesDone / tgtM) * 100))) : (activeMatches > 0 ? 75 : (matchesDone > 0 ? 45 : 10));
 
   const idArr = [...botIds].filter(Boolean);
   let latestMsg = "";
@@ -1626,7 +1761,7 @@ function renderGuildCard(team, accs, logs, statsData){
     </div>
     ${(botChipsHtml || latestMsg) ? `<div class="gc-live-strip"><div class="gc-glory-bar"><span class="lbl">4-Bot Glory Contribution</span><span class="sum">Σ +${displaySquadGlory.toLocaleString()}</span></div>${botChipsHtml ? `<div class="gc-bots-row">${botChipsHtml}</div>` : ""}${latestMsg ? `<div class="gc-live-log"><i class="fa-solid fa-tower-broadcast"></i><span>${esc(latestMsg)}</span></div>` : ""}</div>` : ""}
     <div class="gc-buttons">
-      <button class="btn-act" onclick="restartGuild('${escAttr(clanId)}')"><i class="fa-solid fa-rotate"></i>Restart</button>
+      <button class="btn-act" onclick="restartGuild('${escAttr(clanId)}','${escAttr(String(team.group_id||""))}')"><i class="fa-solid fa-rotate"></i>Restart</button>
       <button class="btn-act" onclick="togglePauseGuild('${escAttr(clanId)}')"><i class="fa-solid ${isPaused ? "fa-play" : "fa-stop"}"></i>${isPaused ? "Resume" : "Stop"}</button>
       <button class="btn-act" onclick="showGuildDetails('${escAttr(clanId)}')"><i class="fa-solid fa-circle-info"></i>Details</button>
       <button class="btn-act btn-delete" onclick="deleteGuild('${escAttr(clanId)}')"><i class="fa-solid fa-trash"></i>Delete</button>
@@ -1642,14 +1777,23 @@ function fmtUptime(s){
   return Math.floor(s/3600) + "h " + Math.floor((s%3600)/60) + "m";
 }
 
-async function restartGuild(clanId){
-  const team = currentClans.find(t=>String(t.clan_id)===String(clanId));
-  if(!team || !team.uids || !confirm("Restart all bots in this squad?")) return;
-  for(const uid of team.uids){
-    try{ await fetch("/api/account/restart", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({uid})}); }catch(e){}
-  }
-  toast("Restarting squad bots...", "info");
-  setTimeout(loadBots, 2000);
+async function restartGuild(clanId, groupId){
+  if(!confirm("Restart all bots in this squad so they play & farm glory again?")) return;
+  try{
+    const r = await fetch("/api/team/restart", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({clan_id: clanId, group_id: groupId || ""})
+    });
+    const d = await r.json();
+    if(d.ok){
+      toast(`Restarted ${d.restarted || 4} bot(s)!`, "success");
+      closeHistDetail();
+      setTimeout(loadBots, 900);
+    } else {
+      toast(d.error || "Restart failed", "error");
+    }
+  }catch(e){ toast("Network error", "error"); }
 }
 
 async function togglePauseGuild(clanId){
@@ -1791,7 +1935,7 @@ async function launchGroup(){
     const r = await fetch("/api/user/start_guild", {
       method:"POST",
       headers:{"Content-Type":"application/json", "X-Device-Id": getDeviceId()},
-      body: JSON.stringify({guild_id: clan, count, target_matches, custom_accounts: customDatAccounts, region, device_id: getDeviceId()})
+      body: JSON.stringify({guild_id: clan, count, target_matches, bot_name: (document.getElementById("g-bot-name")?.value || "").trim(), custom_accounts: customDatAccounts, region, device_id: getDeviceId()})
     });
     const d = await r.json();
     if(!d.ok){ toast(d.error || "Failed", "error"); closeLaunchModal(); return; }
@@ -1848,11 +1992,37 @@ async function loadHistory(){
       return;
     }
     box.innerHTML = d.history.map(h => {
+      const cid = String(h.clan_id || h.guild_id || "");
+      const lid = String(h.launch_id || "");
       const ts = h.at ? new Date(h.at*1000).toLocaleString() : "—";
-      return `<div class="tx-row"><div class="tx-ic out"><i class="fa-solid fa-users"></i></div><div class="tx-info"><div class="tx-title">${esc(h.guild_name || "Guild " + h.guild_id)}</div><div class="tx-time">${esc(h.region||"BD")} • ${ts}</div></div><div class="tx-amt out">${h.count} bots</div></div>`;
+      const matched = _allTeamsLatest.find(t => (lid && String(t.group_id||"").startsWith(lid)) || String(t.clan_id) === cid);
+      const cname = (matched && (matched.clan_name || (matched.clan_info && matched.clan_info.clan_name))) || h.guild_name || ("Guild " + cid);
+      const badge = matched && matched.completed ? '<span style="font-size:10px;color:var(--green);margin-left:6px">● COMPLETED</span>' : '';
+      return `<div class="tx-row" style="cursor:pointer" onclick="openHistDetail('${escAttr(cid)}','${escAttr(lid)}')"><div class="tx-ic out"><i class="fa-solid fa-users"></i></div><div class="tx-info"><div class="tx-title">${esc(cname)}${badge}</div><div class="tx-time">${esc(h.region||"BD")} • ${ts} · Tap for Chart &amp; Controls</div></div><div class="tx-amt out">${h.count} bots <i class="fa-solid fa-chevron-right" style="margin-left:4px;font-size:10px"></i></div></div>`;
     }).join("");
   }catch(e){}
 }
+
+function openHistDetail(clanId, launchId){
+  const bg = document.getElementById("hist-detail-bg");
+  const body = document.getElementById("hist-detail-body");
+  const title = document.getElementById("hist-detail-title");
+  if(!bg || !body) return;
+  const clanTeams = _allTeamsLatest.filter(t => String(t.clan_id || t.guild_id) === String(clanId));
+  if(clanTeams.length > 0){
+    const parts = renderClanBundleParts(String(clanId), clanTeams, _lastAccs || [], _lastLogs || [], _lastStats || {});
+    title.innerHTML = `<i class="fa-solid fa-shield-halved"></i>${esc((clanTeams[0] && clanTeams[0].clan_name) || ("Guild " + clanId))}`;
+    body.innerHTML = parts.hero + parts.chart + parts.cards;
+  } else {
+    title.innerHTML = `<i class="fa-solid fa-shield-halved"></i>Guild ${esc(clanId)}`;
+    body.innerHTML = `<div style="padding:18px;text-align:center;color:var(--muted)">This guild's squad data was deleted or has no saved bots.</div>`;
+  }
+  bg.classList.add("active");
+}
+function closeHistDetail(){
+  document.getElementById("hist-detail-bg")?.classList.remove("active");
+}
+
 
 async function changePassword(){
   const o = document.getElementById("pw-old").value, n = document.getElementById("pw-new").value, c = document.getElementById("pw-confirm").value;
@@ -1898,6 +2068,45 @@ setInterval(loadBots, 2000);
 setInterval(loadMe, 20000);
 
 
+let _promoTimer = null;
+function closePromoPopup(){
+  clearTimeout(_promoTimer);
+  document.getElementById("promo-popup-bg")?.classList.remove("active");
+}
+function showPromoPopup(s){
+  if(!s || !s.popup_enabled) return;
+  if(sessionStorage.getItem("promo_seen") === "1") return;
+  sessionStorage.setItem("promo_seen", "1");
+  const bg = document.getElementById("promo-popup-bg");
+  if(!bg) return;
+  document.getElementById("promo-title").innerText = s.popup_title || "Join Our Channel";
+  document.getElementById("promo-msg").innerText = s.popup_message || "";
+  const cta = document.getElementById("promo-cta");
+  const btnTxt = document.getElementById("promo-btn-txt");
+  if(s.popup_btn_url){ cta.href = s.popup_btn_url; cta.style.display = "flex"; } else { cta.style.display = "none"; }
+  btnTxt.innerText = s.popup_btn_text || "Join Telegram";
+  const dur = Math.max(2, Math.min(60, Number(s.popup_duration_sec || 8)));
+  const bar = document.getElementById("promo-bar");
+  const ttxt = document.getElementById("promo-timer-txt");
+  bg.classList.add("active");
+  if(bar){
+    bar.style.transition = "none";
+    bar.style.width = "100%";
+    requestAnimationFrame(()=>{
+      bar.style.transition = `width ${dur}s linear`;
+      bar.style.width = "0%";
+    });
+  }
+  let rem = dur;
+  if(ttxt) ttxt.innerText = `Closes automatically in ${rem}s`;
+  const iv = setInterval(()=>{
+    rem--;
+    if(rem <= 0){ clearInterval(iv); return; }
+    if(ttxt) ttxt.innerText = `Closes automatically in ${rem}s`;
+  }, 1000);
+  _promoTimer = setTimeout(()=>{ clearInterval(iv); closePromoPopup(); }, dur * 1000);
+}
+
 (async function applySiteSettings(){
   try{
     const r = await fetch("/api/settings");
@@ -1912,8 +2121,10 @@ setInterval(loadMe, 20000);
       const tt = document.querySelector(".tb-tag"); if(tt) tt.innerText = s.app_tagline;
     }
     if(s.logo_url){
+      LOGO_SRC = s.logo_url;
       document.documentElement.style.setProperty("--logo-url", "url('" + s.logo_url + "')");
-      const img = document.querySelector(".tb-logo img"); if(img) img.src = s.logo_url;
+      document.querySelectorAll(".tb-logo img, .ch-avatar img").forEach(im => im.src = s.logo_url);
+      const fav = document.querySelector("link[rel='icon']"); if(fav) fav.href = s.logo_url;
     }
     if(s.telegram_url){
       const bb = document.querySelector(".buy-banner"); if(bb) bb.href = s.telegram_url;
@@ -1927,6 +2138,7 @@ setInterval(loadMe, 20000);
       const cr = s.signup_credits ?? 12;
       nt.innerHTML = esc(s.app_name || "SHAKIB PREMIUM") + ' Engine Active • <b>' + cr + ' Free Credits on New Account • 1 Device = 1 Account.</b>';
     }
+    setTimeout(()=>showPromoPopup(s), 1300);
   }catch(_){}
 })();
 
@@ -1974,5 +2186,60 @@ function _hideYtSkeleton(){
 setTimeout(_hideYtSkeleton, 3500);
 loadMe().then(()=>Promise.resolve(loadBots())).finally(()=>{ _hideYtSkeleton(); checkNotices(); });
 </script>
+
+<!-- Square Avatar Cropper Modal -->
+<div class="modal-bg" id="crop-modal-bg">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-head">
+      <h3><i class="fa-solid fa-crop-simple"></i>Crop Profile Picture</h3>
+      <button class="modal-close" type="button" onclick="closeCropModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+      <div style="position:relative;width:260px;height:260px;border-radius:50%;overflow:hidden;border:2px solid var(--gold);background:#000;touch-action:none;cursor:grab">
+        <canvas id="crop-canvas" width="260" height="260" style="display:block;width:260px;height:260px"></canvas>
+      </div>
+      <div style="width:100%;display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--dim)">
+        <i class="fa-solid fa-magnifying-glass-minus"></i>
+        <input id="crop-zoom" type="range" min="1" max="3" step="0.05" value="1" style="flex:1">
+        <i class="fa-solid fa-magnifying-glass-plus"></i>
+      </div>
+      <div style="font-size:11px;color:var(--muted)">Drag image to adjust position · Square 512×512</div>
+      <button class="launch-btn" id="crop-save-btn" type="button" onclick="cropAndUploadAvatar()" style="width:100%"><i class="fa-solid fa-cloud-arrow-up"></i> Crop &amp; Save Picture</button>
+    </div>
+  </div>
+</div>
+
+<!-- History Guild Detail Modal -->
+<div class="modal-bg" id="hist-detail-bg">
+  <div class="modal" style="max-width:680px;max-height:88vh;overflow-y:auto">
+    <div class="modal-head">
+      <h3 id="hist-detail-title"><i class="fa-solid fa-shield-halved"></i>Guild Details</h3>
+      <button class="modal-close" type="button" onclick="closeHistDetail()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="hist-detail-body"></div>
+  </div>
+</div>
+
+<!-- Admin Promo / Follow Popup Modal -->
+<div class="modal-bg" id="promo-popup-bg">
+  <div class="modal" style="max-width:420px;text-align:center">
+    <div class="modal-head" style="justify-content:flex-end;margin-bottom:4px">
+      <button class="modal-close" type="button" onclick="closePromoPopup()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div style="width:52px;height:52px;margin:0 auto 10px;border-radius:16px;background:rgba(248,198,78,.15);border:1px solid rgba(248,198,78,.35);display:grid;place-items:center;color:var(--gold);font-size:22px">
+      <i class="fa-solid fa-bullhorn"></i>
+    </div>
+    <h3 id="promo-title" style="font-size:17px;font-weight:900;color:var(--gold2);margin-bottom:8px">Notice</h3>
+    <p id="promo-msg" style="font-size:13px;color:var(--dim);line-height:1.5;margin-bottom:16px"></p>
+    <a id="promo-cta" href="#" target="_blank" rel="noopener" class="launch-btn" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;margin-bottom:12px" onclick="closePromoPopup()">
+      <i class="fa-brands fa-telegram"></i><span id="promo-btn-txt">Join</span>
+    </a>
+    <div style="height:4px;border-radius:99px;background:var(--chart-track);overflow:hidden">
+      <div id="promo-bar" style="height:100%;width:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width linear"></div>
+    </div>
+    <div id="promo-timer-txt" style="font-size:10.5px;color:var(--muted);margin-top:6px"></div>
+  </div>
+</div>
+
 </body>
 </html>

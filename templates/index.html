@@ -755,6 +755,8 @@ $("account-form").onsubmit = async e => {
     }
     if(s.logo_url){
       document.documentElement.style.setProperty("--logo-url", "url('" + s.logo_url + "')");
+      const fav = document.querySelector("link[rel='icon']"); if(fav) fav.href = s.logo_url;
+      document.querySelectorAll("img").forEach(im => { if((im.src||"").includes("imghippo") || im.closest(".logo,.lg-logo")) im.src = s.logo_url; });
       const img = document.querySelector(".logo img"); if(img) img.src = s.logo_url;
     }
   }catch(_){}
