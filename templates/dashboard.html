@@ -247,6 +247,7 @@ body{
 .avatar-btn:hover{transform:scale(1.05)}
 .avatar-btn:active{transform:scale(.94)}
 .avatar-btn img,.tx-ic img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.acc-ic img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
 .avatar-menu{
   display:none;position:absolute;top:48px;right:0;min-width:196px;
   background:var(--surface-elevated);
@@ -698,9 +699,65 @@ body{
   .nav-btn{padding:7px 9px;font-size:10px}
   .ch-right-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* YouTube-style Shimmer Skeleton Loader */
+#yt-skeleton{
+  position:fixed;inset:0;z-index:9999;
+  background:var(--bg,#0a0c12);
+  padding:16px 16px 90px;
+  display:flex;flex-direction:column;gap:14px;
+  overflow:hidden;
+  transition:opacity .38s ease, visibility .38s ease;
+}
+#yt-skeleton.hide{opacity:0;visibility:hidden;pointer-events:none}
+.yts-wrap{max-width:1080px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.yts-shimmer{
+  position:relative;overflow:hidden;
+  background:var(--surface,rgba(255,255,255,.06));
+  border:1px solid var(--line,rgba(255,255,255,.08));
+}
+.yts-shimmer::after{
+  content:"";position:absolute;inset:0;
+  transform:translateX(-100%);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.10),transparent);
+  animation:ytShimmer 1.35s infinite;
+}
+@media (prefers-color-scheme:light){
+  .yts-shimmer::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent)}
+}
+@keyframes ytShimmer{100%{transform:translateX(100%)}}
+.yts-top{height:60px;border-radius:18px;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.yts-pill{width:120px;height:22px;border-radius:99px}
+.yts-circle{width:36px;height:36px;border-radius:999px}
+.yts-hero{height:126px;border-radius:22px}
+.yts-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.yts-kpi{height:82px;border-radius:16px}
+.yts-card{height:190px;border-radius:22px}
+@media (max-width:640px){.yts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
+<div id="yt-skeleton" aria-hidden="true">
+  <div class="yts-wrap">
+    <div class="yts-top yts-shimmer">
+      <div class="yts-pill yts-shimmer" style="width:140px"></div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div class="yts-pill yts-shimmer" style="width:76px"></div>
+        <div class="yts-circle yts-shimmer"></div>
+      </div>
+    </div>
+    <div class="yts-hero yts-shimmer"></div>
+    <div class="yts-grid">
+      <div class="yts-kpi yts-shimmer"></div>
+      <div class="yts-kpi yts-shimmer"></div>
+      <div class="yts-kpi yts-shimmer"></div>
+    </div>
+    <div class="yts-card yts-shimmer"></div>
+    <div class="yts-card yts-shimmer" style="height:150px"></div>
+  </div>
+</div>
+
 <div id="rex-cursor" aria-hidden="true"></div>
 
 <header class="topbar">
@@ -770,6 +827,7 @@ body{
         <div class="field">
           <label><i class="fa-solid fa-users" style="margin-right:4px"></i>Clan ID</label>
           <input id="g-clan" type="text" placeholder="e.g. 123456789" inputmode="numeric">
+          <div id="g-clan-preview" style="font-size:11px;color:var(--muted);margin-top:4px;min-height:16px"></div>
         </div>
       </div>
 
@@ -1104,10 +1162,18 @@ function renderUserAvatar(url, username){
   const tbAv = document.getElementById("tb-avatar");
   const accAv = document.getElementById("acc-avatar-ic");
   const initial = ((username || "R")[0] || "R").toUpperCase();
-  if(url){
-    const imgHtml = `<img src="${escAttr(url)}" alt="${escAttr(username || 'User')}">`;
-    if(tbAv){ tbAv.innerHTML = imgHtml; tbAv.style.padding = "0"; }
-    if(accAv){ accAv.innerHTML = imgHtml; accAv.style.padding = "0"; accAv.style.overflow = "hidden"; }
+  const cleanUrl = String(url || "").trim();
+  if(cleanUrl){
+    const safeUrl = escAttr(cleanUrl);
+    if(tbAv){
+      tbAv.style.padding = "0";
+      tbAv.innerHTML = `<img src="${safeUrl}" referrerpolicy="no-referrer" alt="${escAttr(username || 'User')}" onerror="this.parentElement.textContent='${escAttr(initial)}'">`;
+    }
+    if(accAv){
+      accAv.style.padding = "0";
+      accAv.style.overflow = "hidden";
+      accAv.innerHTML = `<img src="${safeUrl}" referrerpolicy="no-referrer" alt="${escAttr(username || 'User')}" onerror="this.parentElement.innerHTML='<i class=\'fa-solid fa-user\'></i>'">`;
+    }
   } else {
     if(tbAv){ tbAv.textContent = initial; tbAv.style.padding = ""; }
     if(accAv){ accAv.innerHTML = '<i class="fa-solid fa-user"></i>'; }
@@ -1249,14 +1315,17 @@ async function loadBots(){
       }
       if(clanNameCache.has(clanId)){ team.clan_name = clanNameCache.get(clanId); return; }
       if(Date.now() < (clanNameRetryAt.get(clanId)||0)) return;
-      clanNameRetryAt.set(clanId, Date.now() + 25000);
+      clanNameRetryAt.set(clanId, Date.now() + 4000);
       try{
-        const cr = await fetch("/api/clan/info?clan_id=" + encodeURIComponent(clanId) + "&region=" + encodeURIComponent(team.region || "BD"));
+        const cr = await fetch("/api/clan/info?clan_id=" + encodeURIComponent(clanId) + "&region=" + encodeURIComponent(team.region || "BD") + "&refresh=1");
         const cd = await cr.json();
         if(cd.ok && cd.clan_name){
           team.clan_name = cd.clan_name;
           team.clan_info = cd;
-          if (!/^Guild\s+\d+$/i.test(cd.clan_name)) clanNameCache.set(clanId, cd.clan_name);
+          if (!/^Guild\s+\d+$/i.test(cd.clan_name)){
+            clanNameCache.set(clanId, cd.clan_name);
+            clanNameRetryAt.set(clanId, Date.now() + 25000);
+          }
         }
       }catch(e){}
     }));
@@ -1324,17 +1393,20 @@ function renderGloryChartCard(cid, cInfo, groupGlorySum, matchesDoneSum, activeM
   const curT = Number(cInfo.total_glory || 0);
   const histPts = Array.isArray(cInfo.history) ? cInfo.history : [];
 
-  const maxBar = Math.max(curW, initW, groupGlorySum, 1);
-  const initPct = Math.round((initW / maxBar) * 100);
-  const curPct = Math.round((curW / maxBar) * 100);
-  const gainPct = curW > 0 ? Math.max(4, Math.round((Math.max(gainW, groupGlorySum) / maxBar) * 100)) : (groupGlorySum > 0 ? 100 : 0);
+  const effectiveGain = Math.max(gainW, groupGlorySum);
+  const effectiveCurW = curW > 0 ? curW : (initW + effectiveGain);
+  const maxBar = Math.max(effectiveCurW, initW, effectiveGain, 1);
+  const initPct = initW > 0 ? Math.max(4, Math.round((initW / maxBar) * 100)) : 0;
+  const curPct = effectiveCurW > 0 ? Math.max(4, Math.round((effectiveCurW / maxBar) * 100)) : 0;
+  const gainPct = effectiveGain > 0 ? Math.max(8, Math.round((effectiveGain / maxBar) * 100)) : 0;
 
   let vals = histPts.map(p => Number(p.weekly_glory || p.total_glory || 0));
   let labels = histPts.map(p => p.time || "");
-  if (vals.length < 2) {
+  const allEqual = vals.length > 0 && Math.min(...vals) === Math.max(...vals);
+  if (vals.length < 2 || (allEqual && effectiveGain > 0)) {
     const base = initW > 0 ? initW : 0;
-    const end = curW > 0 ? curW : groupGlorySum;
-    vals = [base, Math.round((base + end) / 2), end];
+    const end = effectiveCurW > base ? effectiveCurW : (base + effectiveGain);
+    vals = [base, Math.round(base + (end - base) * 0.45), end];
     labels = ["Started", "Live", "Now"];
   }
   const minV = Math.min(...vals);
@@ -1362,7 +1434,7 @@ function renderGloryChartCard(cid, cInfo, groupGlorySum, matchesDoneSum, activeM
     </div>
     <div class="gcc-bars">
       <div class="gcc-bar-row"><span class="lbl">Started Was</span><div class="gcc-bar-track"><div class="gcc-bar-fill" style="width:${initPct}%;background:#63451e"></div></div><span class="num">${initW.toLocaleString()}</span></div>
-      <div class="gcc-bar-row"><span class="lbl">Weekly Now</span><div class="gcc-bar-track"><div class="gcc-bar-fill" style="width:${curPct}%;background:linear-gradient(90deg,#d88a20,#f8c64e)"></div></div><span class="num">${curW.toLocaleString()}</span></div>
+      <div class="gcc-bar-row"><span class="lbl">Weekly Now</span><div class="gcc-bar-track"><div class="gcc-bar-fill" style="width:${curPct}%;background:linear-gradient(90deg,#d88a20,#f8c64e)"></div></div><span class="num">${effectiveCurW.toLocaleString()}</span></div>
       <div class="gcc-bar-row"><span class="lbl">+Gained Up</span><div class="gcc-bar-track"><div class="gcc-bar-fill" style="width:${gainPct}%;background:linear-gradient(90deg,#10b981,#34d399)"></div></div><span class="num" style="color:var(--green)">+${(gainW > 0 ? gainW : groupGlorySum).toLocaleString()}</span></div>
     </div>
     <div class="gcc-svg-box">
@@ -1858,8 +1930,49 @@ setInterval(loadMe, 20000);
   }catch(_){}
 })();
 
+
+let _clanPreviewTimer = null;
+async function previewLaunchClan(){
+  const inp = document.getElementById("g-clan");
+  const prev = document.getElementById("g-clan-preview");
+  const regEl = document.getElementById("g-region");
+  if(!inp || !prev) return;
+  const cid = inp.value.trim();
+  if(!/^\d{5,}$/.test(cid)){ prev.innerHTML = ""; return; }
+  prev.innerHTML = '<span style="color:var(--muted)">Checking guild...</span>';
+  try{
+    const reg = regEl ? regEl.value : "BD";
+    const r = await fetch("/api/clan/info?clan_id=" + encodeURIComponent(cid) + "&region=" + encodeURIComponent(reg) + "&refresh=1");
+    const d = await r.json();
+    if(inp.value.trim() !== cid) return;
+    if(d.ok && d.live && d.clan_name){
+      prev.innerHTML = `<span style="color:var(--green)">✓ <b>${esc(d.clan_name)}</b> · LV.${Number(d.level||1)} · ${Number(d.member_count||0)}/${Number(d.capacity||55)} members</span>`;
+    } else {
+      prev.innerHTML = '<span style="color:var(--muted)">Name &amp; level will load automatically once bot connects</span>';
+    }
+  }catch(_){
+    if(inp.value.trim() === cid) prev.innerHTML = "";
+  }
+}
+document.getElementById("g-clan")?.addEventListener("input", ()=>{
+  clearTimeout(_clanPreviewTimer);
+  _clanPreviewTimer = setTimeout(previewLaunchClan, 450);
+});
+document.getElementById("g-region")?.addEventListener("change", previewLaunchClan);
+
 getDeviceId();
-loadMe().then(()=>{ loadBots(); checkNotices(); });
+const _skelStart = Date.now();
+function _hideYtSkeleton(){
+  const el = document.getElementById("yt-skeleton");
+  if(!el || el.classList.contains("hide")) return;
+  const wait = Math.max(0, 950 - (Date.now() - _skelStart));
+  setTimeout(()=>{
+    el.classList.add("hide");
+    setTimeout(()=>el.remove(), 420);
+  }, wait);
+}
+setTimeout(_hideYtSkeleton, 3500);
+loadMe().then(()=>Promise.resolve(loadBots())).finally(()=>{ _hideYtSkeleton(); checkNotices(); });
 </script>
 </body>
 </html>
