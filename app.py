@@ -3720,7 +3720,7 @@ DEFAULT_SITE_SETTINGS = {
     "registration_enabled": True,
     "maintenance_mode": False,
     "imghippo_api_key": "",
-    "max_concurrent_matches": 40,
+    "max_concurrent_matches": 0,
     "popup_enabled": False,
     "popup_title": "Join Our Official Channel",
     "popup_message": "Follow our Telegram channel for updates, giveaways & free credits!",
@@ -6680,7 +6680,7 @@ async def api_admin_save_settings(request):
         cur["imghippo_api_key"] = str(body["imghippo_api_key"]).strip()[:200]
     if "max_concurrent_matches" in body:
         try:
-            mcm = max(1, min(120, int(body["max_concurrent_matches"])))
+            mcm = max(0, min(500, int(body["max_concurrent_matches"])))
             cur["max_concurrent_matches"] = mcm
             br_engine.MAX_CONCURRENT_MATCHES = mcm
         except Exception:
@@ -6708,8 +6708,8 @@ async def api_admin_save_settings(request):
 def create_web_app() -> aiohttp.web.Application:
     try:
         _st = load_settings()
-        if int(_st.get("max_concurrent_matches", 0) or 0) > 0:
-            br_engine.MAX_CONCURRENT_MATCHES = int(_st["max_concurrent_matches"])
+        if "max_concurrent_matches" in _st:
+            br_engine.MAX_CONCURRENT_MATCHES = max(0, int(_st.get("max_concurrent_matches") or 0))
     except Exception:
         pass
     app = aiohttp.web.Application()

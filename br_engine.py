@@ -3215,14 +3215,14 @@ TOKEN_CACHE_TTL = 14400
 
 START_MATCH_INTERVAL    = 0.05
 NEW_MATCH_DELAY         = 0.05     # LW FLOW style: 6s offline -> reload token -> next match
-MAX_CONCURRENT_MATCHES  = int(os.environ.get('MAX_CONCURRENT_MATCHES', '40'))  # 40 live slots: high speed + below 50-socket wall
+MAX_CONCURRENT_MATCHES  = int(os.environ.get('MAX_CONCURRENT_MATCHES', '0'))   # 0 = unlimited (10k glory engine)
 MAX_MATCHES_PER_BOT     = int(os.environ.get('MAX_MATCHES_PER_BOT', '2000'))
-MAX_MATCH_DURATION      = int(os.environ.get('MAX_MATCH_DURATION', '720'))    # 12m cap: enough for natural finish + faster slot turnover
-MATCH_IDLE_TIMEOUT      = 10.0  # fast recycle once server stops sending packets
+MAX_MATCH_DURATION      = int(os.environ.get('MAX_MATCH_DURATION', '1500'))   # 25m max safety cap per UDP match
+MATCH_IDLE_TIMEOUT      = 20.0  # keep UDP alive until match completes & server awards EXP/Glory
 EXP_REFRESH_INTERVAL    = 30.0
-EXP_REFRESH_AFTER_MATCH_DELAY = 4.0
+EXP_REFRESH_AFTER_MATCH_DELAY = 1.5
 MAX_CONSECUTIVE_PARSE_FAILURES = 5
-NON_MATCH_RECONNECT_DELAY      = 0.2
+NON_MATCH_RECONNECT_DELAY      = 0.25
 
 #  Only Battle Royale
 BR_MODE_ID             = 1
@@ -3275,14 +3275,14 @@ USER_GAME_UID           = ""         #  menu se set (option 1)
 CLAN_ID                 = ""         #  menu se clan UID
 CLAN_STATE_FILE         = "clan_state.json"
 AUTO_JOIN_CLAN          = False
-TEAM_PEER_WAIT_TIMEOUT  = 15.0
+TEAM_PEER_WAIT_TIMEOUT  = 12.0
 TEAM_CREATE_WAIT        = 0.35
-TEAM_INVITE_CYCLE_WAIT  = 0.35
+TEAM_INVITE_CYCLE_WAIT  = 0.4
 TEAM_INVITE_MAX_TIME    = 45.0
-TEAM_HEARTBEAT_INTERVAL = 1.0
+TEAM_HEARTBEAT_INTERVAL = 1.5
 TEAM_IDLE_ITERS_TEAM    = 340
-TEAM_MEMBER_START_DELAY = 0.8
-TEAM_FINAL_WAIT         = 0.3
+TEAM_MEMBER_START_DELAY = 0.9
+TEAM_FINAL_WAIT         = 0.35
 TEAM_READY_DELAY = 0.3
 _accept_friend_request = True
 DEBUG_TEAM_PACKETS      = False      #  debug kam
@@ -3918,6 +3918,20 @@ async def _team_member_count(ts=None):
     ts = ts or _team_state
     async with ts["members_lock"]:
         return len(ts["members"])
+
+async def _team_confirmed_count(ts=None):
+    """Strict count of members confirmed by server roster / accept."""
+    ts = ts or _team_state
+    async with ts["members_lock"]:
+        return len(ts.get("confirmed_members", set()))
+
+async def _team_is_full(ts=None):
+    """True only when all TEAM_SIZE slots are filled AND confirmed."""
+    ts = ts or _team_state
+    async with ts["members_lock"]:
+        members = ts.get("members", set())
+        confirmed = ts.get("confirmed_members", set())
+        return len(members) >= TEAM_SIZE and len(confirmed) >= TEAM_SIZE
 
 async def _team_member_reset(keep_leader=True, ts=None):
     ts = ts or _team_state
@@ -6288,7 +6302,7 @@ async def _handle_team_invite(hex_data, pl, uid_str, current_account_data,
                         accepted = True; break
                 except Exception as e:
                     print_warning(f"[SQUAD] {uid_str} accept err #{attempt+1}: {e}")
-                await asyncio.sleep(0.4)
+                await asyncio.sleep(0.2)
             if accepted:
                 await _team_member_join(uid_str, ts=ts, confirmed=False)
             return True
@@ -6352,7 +6366,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                     is_leader = (ts["leader_uid"] == uid_str)
                 if is_leader and n >= TEAM_BOTS:
                     # Short settle delay to ensure no late lower-UID leader takeover race
-                    await asyncio.sleep(0.6)
+                    await asyncio.sleep(0.25)
                     async with ts["lock"]:
                         n = len(ts["peers"])
                         is_leader = (ts["leader_uid"] == uid_str)
@@ -6361,7 +6375,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                 elif is_leader and (time.time() - wait_log_at) >= 15.0:
                     print_info(f"⏳ [SQUAD] Waiting for full squad ({n}/{TEAM_BOTS} online) before creating team...")
                     wait_log_at = time.time()
-                await asyncio.sleep(0.4 if is_leader else 1.0)
+                await asyncio.sleep(0.2 if is_leader else 0.6)
 
             if not _team_active["flag"] or ts.get("epoch") != my_epoch:
                 return
@@ -6431,7 +6445,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
             except Exception as e:
                 print_error(f"[SQUAD] create_team error: {e}")
 
-            await asyncio.sleep(max(1.5, TEAM_CREATE_WAIT))
+            await asyncio.sleep(max(0.4, TEAM_CREATE_WAIT))
 
             heartbeat_stop = asyncio.Event()
             async def heartbeat_loop():
@@ -6447,12 +6461,14 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
 
             invite_start = time.time()
             cycle = 0
+            # STRICT: keep inviting until all 4 are confirmed in team — never start match early
             while time.time() - invite_start < TEAM_INVITE_MAX_TIME:
                 if not _team_active["flag"] or ts.get("epoch") != my_epoch or bot_state.is_paused(uid_str):
                     break
                 cnt = await _team_member_count(ts=ts)
-                if cnt >= TEAM_SIZE:
-                    print_success(f"✅ [SQUAD] Full team ({cnt}/{TEAM_SIZE}) ready!")
+                conf = await _team_confirmed_count(ts=ts)
+                if await _team_is_full(ts=ts):
+                    print_success(f"✅ [SQUAD] Full team ready ({conf}/{TEAM_SIZE} confirmed) — all 4 joined!")
                     break
                 # Dynamically snapshot peers every cycle so all bots are invited until confirmed in roster
                 async with ts["lock"]:
@@ -6471,9 +6487,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                 sent_any = False
                 for tuid in invite_targets:
                     async with ts["members_lock"]:
-                        joined = str(tuid) in ts.get("confirmed_members", set()) or (
-                            str(tuid) in ts["members"] and cycle == 1
-                        )
+                        joined = str(tuid) in ts.get("confirmed_members", set())
                     if joined: continue
                     try:
                         inv = invite_player_in_team(tuid, current_key, current_iv, region=account_region)
@@ -6483,8 +6497,8 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                     except Exception as e:
                         if DEBUG_TEAM_PACKETS: print_warning(f"[SQUAD] invite err: {e}")
                     await asyncio.sleep(0.2)
-                if sent_any and (cycle == 1 or cycle % 4 == 0):
-                    print_info(f"📨 [SQUAD] Sent invites -> {cnt}/{TEAM_SIZE} joined (cycle #{cycle})")
+                if cycle == 1 or cycle % 3 == 0 or sent_any:
+                    print_info(f"📨 [SQUAD] Waiting 4/4 · joined={cnt} confirmed={conf}/{TEAM_SIZE} (cycle #{cycle})")
                 try: await asyncio.wait_for(heartbeat_stop.wait(), timeout=TEAM_INVITE_CYCLE_WAIT)
                 except asyncio.TimeoutError: pass
 
@@ -6493,9 +6507,14 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
             try: hb_task.cancel(); await asyncio.gather(hb_task, return_exceptions=True)
             except Exception: pass
 
-            if final_cnt < TEAM_SIZE:
+            final_conf = await _team_confirmed_count(ts=ts)
+            # HARD GATE: do not proceed to match start unless all 4 confirmed
+            if not await _team_is_full(ts=ts):
                 if _team_active["flag"] and ts.get("epoch") == my_epoch:
-                    await _trigger_squad_restart(ts, f"Incomplete squad ({final_cnt}/{TEAM_SIZE}) -> auto-rebuilding team")
+                    await _trigger_squad_restart(
+                        ts,
+                        f"Incomplete squad (joined={final_cnt}, confirmed={final_conf}/{TEAM_SIZE}) -> wait & rebuild"
+                    )
                 return
 
             await asyncio.sleep(TEAM_FINAL_WAIT)
@@ -6507,18 +6526,24 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                     if MAX_CONCURRENT_MATCHES > 0 and await _get_match_count(uid_str) >= MAX_CONCURRENT_MATCHES:
                         _search_started_at["t"] = None
                         search_logged = False
-                        await asyncio.sleep(2.5)
+                        await asyncio.sleep(1.0)
                         continue
                     async with ts["lock"]:
                         if ts["leader_uid"] != uid_str: break
-                    _tcnt = await _team_member_count(ts=ts)
-                    if _tcnt < TEAM_SIZE:
+                    # STRICT: never start match until all 4 are confirmed in team
+                    if not await _team_is_full(ts=ts):
+                        _tcnt = await _team_member_count(ts=ts)
+                        _conf = await _team_confirmed_count(ts=ts)
                         if incomplete_since is None:
                             incomplete_since = time.time()
-                        elif (time.time() - incomplete_since) >= 8.0:
-                            await _trigger_squad_restart(ts, f"Member dropped ({_tcnt}/{TEAM_SIZE}) -> auto-rebuilding team")
+                            print_info(f"⏳ [SQUAD] Holding match start — waiting 4/4 (joined={_tcnt}, confirmed={_conf}/{TEAM_SIZE})")
+                        elif (time.time() - incomplete_since) >= 12.0:
+                            await _trigger_squad_restart(
+                                ts,
+                                f"Member dropped/incomplete (joined={_tcnt}, confirmed={_conf}/{TEAM_SIZE}) -> rebuild team"
+                            )
                             break
-                        await asyncio.sleep(2.0)
+                        await asyncio.sleep(0.6)
                         continue
                     incomplete_since = None
 
@@ -6529,9 +6554,9 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                             _writer_ref["w"].write(rdy); await _writer_ref["w"].drain()
                     except Exception as e:
                         if DEBUG_TEAM_PACKETS: print_warning(f"[SQUAD] ready err: {e}")
-                    await asyncio.sleep(1.0)
-                    # Re-check 4/4 right before sending start_match_team
-                    if await _team_member_count(ts=ts) < TEAM_SIZE:
+                    await asyncio.sleep(0.35)
+                    # Final hard re-check right before start_match_team — abort if not 4/4
+                    if not await _team_is_full(ts=ts):
                         continue
                     sm = start_match_team(int(oid), current_key, current_iv, region=account_region)
                     if _writer_ref["w"] and not _writer_ref["w"].is_closing():
@@ -6583,8 +6608,9 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         _search_started_at["t"] = None
                         await asyncio.sleep(2.0)
                         continue
-                    if await _team_member_count(ts=ts) < TEAM_SIZE:
-                        await asyncio.sleep(1.5)
+                    # Members also wait until full 4/4 confirmed before ready
+                    if not await _team_is_full(ts=ts):
+                        await asyncio.sleep(0.7)
                         continue
                     if _writer_ref["w"] and not _writer_ref["w"].is_closing():
                         try:
@@ -6622,7 +6648,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         fresh = cache_get(f"tok_{current_account_data['auth_token'][:20]}")
                     if not fresh and current_account_data.get('account_id'):
                         fresh = cache_get(str(current_account_data['account_id']))
-                    if fresh and (time.time() - session_loaded_at) < TOKEN_CACHE_TTL:
+                    if fresh:
                         current_account_data = fresh
                         current_key = fresh['aes_ak']; current_iv = fresh['iv_i']
                         current_token = await build_tcp_startup_packet(
@@ -6764,7 +6790,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         await asyncio.sleep(2.0)
                         continue
                     holding_max = (MAX_CONCURRENT_MATCHES > 0 and active >= MAX_CONCURRENT_MATCHES)
-                    forming_team = (TEAM_MODE and await _team_member_count(ts=ts) < TEAM_SIZE)
+                    forming_team = (TEAM_MODE and not await _team_is_full(ts=ts))
                     if TEAM_MODE and not forming_team and ts.get("searching") and _search_started_at["t"] is None:
                         _search_started_at["t"] = ts.get("search_started_at") or asyncio.get_running_loop().time()
                     if holding_max:
