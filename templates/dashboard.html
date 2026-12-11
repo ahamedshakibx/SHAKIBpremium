@@ -596,6 +596,7 @@ body{
   -webkit-backdrop-filter:blur(12px);
 }
 .modal-bg.active,.notice-modal-bg.active,.premium-load.active{display:flex;animation:iosPageIn .2s ease}
+#crop-modal-bg{z-index:300}
 .modal,.notice-modal,.launch-modal-box{
   width:100%;max-width:460px;max-height:88dvh;overflow-y:auto;
   background:var(--surface-elevated);
@@ -833,7 +834,7 @@ body{
 
       <div class="row-2">
         <div class="field">
-          <label><i class="fa-solid fa-robot" style="margin-right:4px"></i>Bots (4–32 · Squads of 4)</label>
+          <label id="g-count-lbl"><i class="fa-solid fa-robot" style="margin-right:4px"></i>Bots (4–32 · Squads of 4)</label>
           <select id="g-count">
             <option value="1">1 bot</option>
             <option value="2">2 bots</option>
@@ -972,9 +973,43 @@ body{
   </div>
 </div>
 
+<div id="page-referral" class="tab-page">
+  <div class="wrap">
+    <div class="card">
+      <div class="card-head"><div class="card-ic"><i class="fa-solid fa-gift"></i></div><div class="card-title">Refer &amp; Earn Credits</div></div>
+      <div style="font-size:12.5px;color:var(--dim);line-height:1.55;margin-bottom:14px" id="ref-bonus-desc">
+        Share your referral code or invite link with friends. Both you and your friend earn bonus credits when they register!
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px">
+        <div class="gc-stat"><div class="l">Total Referrals</div><div class="v" id="ref-total-cnt">0</div></div>
+        <div class="gc-stat"><div class="l">Credits Earned</div><div class="v gold" id="ref-earned-cr">0</div></div>
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label>Your Referral Code</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="ref-code-val" type="text" readonly value="Loading..." style="flex:1;font-family:'JetBrains Mono',monospace;font-weight:800;letter-spacing:1px">
+          <button class="btn btn-sm btn-gold" type="button" onclick="copyRefCode()"><i class="fa-solid fa-copy"></i> Copy</button>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:14px">
+        <label>Your Invite Link</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="ref-link-val" type="text" readonly value="Loading..." style="flex:1;font-size:12px">
+          <button class="btn btn-sm btn-gold" type="button" onclick="copyRefLink()"><i class="fa-solid fa-share-nodes"></i> Copy Link</button>
+        </div>
+      </div>
+      <div class="card-head" style="margin-top:6px"><div class="card-ic"><i class="fa-solid fa-users"></i></div><div class="card-title">Referred Friends</div></div>
+      <div id="ref-users-list" style="display:flex;flex-direction:column;gap:8px">
+        <div style="font-size:12px;color:var(--muted)">No referrals yet. Share your link to earn credits!</div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <nav class="nav">
   <button class="nav-btn active" data-tab="home" onclick="switchTab('home',this)"><i class="fa-solid fa-house"></i>Home</button>
   <button class="nav-btn" data-tab="coupons" onclick="switchTab('coupons',this)"><i class="fa-solid fa-ticket"></i>Coupons</button>
+  <button class="nav-btn" data-tab="referral" onclick="switchTab('referral',this)"><i class="fa-solid fa-gift"></i>Referral</button>
   <button class="nav-btn" data-tab="history" onclick="switchTab('history',this)"><i class="fa-solid fa-clock-rotate-left"></i>History</button>
   <button class="nav-btn" data-tab="account" onclick="switchTab('account',this)"><i class="fa-solid fa-user-gear"></i>Account</button>
 </nav>
@@ -1134,6 +1169,51 @@ function switchTab(name, btn){
   if(pg) pg.classList.add("active");
   if(name === "history") loadHistory();
   if(name === "account") loadMe();
+  if(name === "referral") loadReferrals();
+}
+
+async function loadReferrals(){
+  try{
+    const r = await fetch("/api/user/referrals");
+    const d = await r.json();
+    if(!d.ok) return;
+    const code = d.referral_code || "";
+    const link = location.origin + "/login?ref=" + encodeURIComponent(code);
+    const ce = document.getElementById("ref-code-val"); if(ce) ce.value = code;
+    const le = document.getElementById("ref-link-val"); if(le) le.value = link;
+    const tc = document.getElementById("ref-total-cnt"); if(tc) tc.innerText = Number(d.total_referrals || 0);
+    const ec = document.getElementById("ref-earned-cr"); if(ec) ec.innerText = "+" + Number(d.referral_credits_earned || 0);
+    const bd = document.getElementById("ref-bonus-desc");
+    if(bd){
+      const rc = Number(d.referrer_bonus ?? 4), nc = Number(d.new_user_bonus ?? 4);
+      bd.innerHTML = `Share your referral code or invite link with friends. You earn <b>+${rc} credits</b> and your friend gets <b>+${nc} extra credits</b> when they register!`;
+    }
+    const list = document.getElementById("ref-users-list");
+    if(list){
+      const items = Array.isArray(d.referrals) ? d.referrals : [];
+      if(!items.length){
+        list.innerHTML = '<div style="font-size:12px;color:var(--muted)">No referrals yet. Share your link to earn credits!</div>';
+      } else {
+        list.innerHTML = items.slice().reverse().map(x => `
+          <div class="tx-row">
+            <div class="tx-ic in"><i class="fa-solid fa-user-check"></i></div>
+            <div class="tx-info"><div class="tx-title">${esc(x.username || "User")}</div><div class="tx-time">${esc((x.time || "").replace("T"," ").slice(0,16))}</div></div>
+            <div class="tx-amt in">+${Number(x.bonus || 0)} cr</div>
+          </div>
+        `).join("");
+      }
+    }
+  }catch(_){}
+}
+function copyRefCode(){
+  const v = document.getElementById("ref-code-val")?.value || "";
+  if(!v) return;
+  navigator.clipboard?.writeText(v).then(()=>toast("Referral code copied!", "success")).catch(()=>toast("Copy failed", "error"));
+}
+function copyRefLink(){
+  const v = document.getElementById("ref-link-val")?.value || "";
+  if(!v) return;
+  navigator.clipboard?.writeText(v).then(()=>toast("Invite link copied!", "success")).catch(()=>toast("Copy failed", "error"));
 }
 
 async function loadMe(){
@@ -1188,18 +1268,33 @@ function openAvatarCropper(inp){
   const file = inp.files[0];
   const reader = new FileReader();
   reader.onload = function(ev){
-    const img = new Image();
-    img.onload = function(){
-      _cropImg = img;
-      _cropZoom = 1;
-      _cropOffX = 0;
-      _cropOffY = 0;
-      const z = document.getElementById("crop-zoom");
-      if(z) z.value = "1";
-      drawCropCanvas();
-      document.getElementById("crop-modal-bg").classList.add("active");
+    const raw = new Image();
+    raw.onload = function(){
+      const maxDim = 1200;
+      let w = raw.naturalWidth || raw.width, h = raw.naturalHeight || raw.height;
+      if(w > maxDim || h > maxDim){
+        const r = Math.min(maxDim / w, maxDim / h);
+        w = Math.max(1, Math.round(w * r));
+        h = Math.max(1, Math.round(h * r));
+      }
+      const tmp = document.createElement("canvas");
+      tmp.width = w; tmp.height = h;
+      tmp.getContext("2d").drawImage(raw, 0, 0, w, h);
+      const norm = new Image();
+      norm.onload = function(){
+        _cropImg = norm;
+        _cropZoom = 1;
+        _cropOffX = 0;
+        _cropOffY = 0;
+        const z = document.getElementById("crop-zoom");
+        if(z) z.value = "1";
+        drawCropCanvas();
+        document.getElementById("crop-modal-bg").classList.add("active");
+      };
+      norm.src = tmp.toDataURL("image/png");
     };
-    img.src = ev.target.result;
+    raw.onerror = function(){ toast("Could not load selected image", "error"); };
+    raw.src = ev.target.result;
   };
   reader.readAsDataURL(file);
 }
@@ -1245,8 +1340,8 @@ document.getElementById("crop-zoom")?.addEventListener("input", e=>{
   cv.addEventListener("mousedown", e => start(e.clientX, e.clientY));
   window.addEventListener("mousemove", e => move(e.clientX, e.clientY));
   window.addEventListener("mouseup", end);
-  cv.addEventListener("touchstart", e => { if(e.touches[0]) start(e.touches[0].clientX, e.touches[0].clientY); }, {passive:true});
-  cv.addEventListener("touchmove", e => { if(e.touches[0]) move(e.touches[0].clientX, e.touches[0].clientY); }, {passive:true});
+  cv.addEventListener("touchstart", e => { if(e.touches[0]){ e.preventDefault(); start(e.touches[0].clientX, e.touches[0].clientY); } }, {passive:false});
+  cv.addEventListener("touchmove", e => { if(e.touches[0]){ e.preventDefault(); move(e.touches[0].clientX, e.touches[0].clientY); } }, {passive:false});
   cv.addEventListener("touchend", end);
 })();
 
@@ -1267,8 +1362,15 @@ async function cropAndUploadAvatar(){
   const y = (S - dh) / 2 + _cropOffY * ratio;
   ctx.drawImage(_cropImg, x, y, dw, dh);
   btn.disabled = true;
-  out.toBlob(async (blob)=>{
+  const uploadBlob = async (blob)=>{
     try{
+      if(!blob){
+        const du = out.toDataURL("image/png");
+        const arr = du.split(","), mime = arr[0].match(/:(.*?);/)[1], bstr = atob(arr[1]);
+        let n = bstr.length; const u8 = new Uint8Array(n);
+        while(n--) u8[n] = bstr.charCodeAt(n);
+        blob = new Blob([u8], {type: mime});
+      }
       const fd = new FormData();
       fd.append("file", blob, "avatar_cropped.png");
       const r = await fetch("/api/user/avatar", {method:"POST", body:fd});
@@ -1288,7 +1390,9 @@ async function cropAndUploadAvatar(){
     }finally{
       btn.disabled = false;
     }
-  }, "image/png", 0.92);
+  };
+  if(out.toBlob) out.toBlob(uploadBlob, "image/png", 0.92);
+  else uploadBlob(null);
 }
 
 function renderUserAvatar(url, username){
@@ -1524,24 +1628,27 @@ function renderGroups(teams, accs, logs, statsData){
 }
 
 function renderGloryChartCard(cid, cInfo, groupGlorySum, matchesDoneSum, activeMatchesSum){
-  const initW = Number(cInfo.initial_weekly_glory || 0);
+  const rawInitW = Number(cInfo.initial_weekly_glory || 0);
   const curW = Number(cInfo.weekly_glory || 0);
-  const gainW = Number(cInfo.weekly_gained || Math.max(0, curW - initW));
+  const rawGainW = Number(cInfo.weekly_gained || Math.max(0, curW - rawInitW));
   const curT = Number(cInfo.total_glory || 0);
   const histPts = Array.isArray(cInfo.history) ? cInfo.history : [];
 
-  const realGain = gainW > 0 ? gainW : groupGlorySum;
-  const effectiveCurW = curW;
-  const maxBar = Math.max(effectiveCurW, initW, realGain, 1);
+  const botGained = groupGlorySum > 0 ? groupGlorySum : rawGainW;
+  const initW = (rawInitW === 0 && curW > 0) ? Math.max(0, curW - botGained) : rawInitW;
+  const effectiveCurW = curW > 0 ? curW : (initW + botGained);
+  const maxBar = Math.max(effectiveCurW, initW, botGained, 1);
   const initPct = initW > 0 ? Math.max(4, Math.round((initW / maxBar) * 100)) : 0;
   const curPct = effectiveCurW > 0 ? Math.max(4, Math.round((effectiveCurW / maxBar) * 100)) : 0;
-  const gainPct = realGain > 0 ? Math.max(8, Math.round((realGain / maxBar) * 100)) : 0;
+  const gainPct = botGained > 0 ? Math.max(8, Math.round((botGained / maxBar) * 100)) : 0;
 
-  let vals = histPts.map(p => Number(p.weekly_glory || 0));
+  let vals = histPts.map(p => Math.max(0, Number(p.weekly_glory || 0) - initW));
   let labels = histPts.map(p => p.time || "");
   if (vals.length < 2) {
-    vals = [initW, effectiveCurW];
-    labels = ["Started", "Live"];
+    vals = [0, botGained];
+    labels = ["Started (0)", "Bot Glory (+" + botGained.toLocaleString() + ")"];
+  } else if (botGained > 0 && vals[vals.length - 1] < botGained) {
+    vals[vals.length - 1] = botGained;
   }
   const minV = Math.min(...vals);
   const maxV = Math.max(...vals, minV + 1);
@@ -1563,13 +1670,13 @@ function renderGloryChartCard(cid, cInfo, groupGlorySum, matchesDoneSum, activeM
     </div>
     <div class="gcc-kpis">
       <div class="gcc-kpi"><div class="l">Started Glory</div><div class="v">${initW.toLocaleString()}</div></div>
-      <div class="gcc-kpi"><div class="l">Current Weekly</div><div class="v gold">${(curW || groupGlorySum).toLocaleString()}</div></div>
-      <div class="gcc-kpi"><div class="l">This Week Gain</div><div class="v up">+${(gainW > 0 ? gainW : groupGlorySum).toLocaleString()}</div></div>
+      <div class="gcc-kpi"><div class="l">Current Weekly</div><div class="v gold">${effectiveCurW.toLocaleString()}</div></div>
+      <div class="gcc-kpi"><div class="l">Bot Glory Gain</div><div class="v up">+${botGained.toLocaleString()}</div></div>
     </div>
     <div class="gcc-bars">
       <div class="gcc-bar-row"><span class="lbl">Started Was</span><div class="gcc-bar-track"><div class="gcc-bar-fill" style="width:${initPct}%;background:#63451e"></div></div><span class="num">${initW.toLocaleString()}</span></div>
       <div class="gcc-bar-row"><span class="lbl">Weekly Now</span><div class="gcc-bar-track"><div class="gcc-bar-fill" style="width:${curPct}%;background:linear-gradient(90deg,#d88a20,#f8c64e)"></div></div><span class="num">${effectiveCurW.toLocaleString()}</span></div>
-      <div class="gcc-bar-row"><span class="lbl">+Gained Up</span><div class="gcc-bar-track"><div class="gcc-bar-fill" style="width:${gainPct}%;background:linear-gradient(90deg,#10b981,#34d399)"></div></div><span class="num" style="color:var(--green)">+${(gainW > 0 ? gainW : groupGlorySum).toLocaleString()}</span></div>
+      <div class="gcc-bar-row"><span class="lbl">+Gained Up</span><div class="gcc-bar-track"><div class="gcc-bar-fill" style="width:${gainPct}%;background:linear-gradient(90deg,#10b981,#34d399)"></div></div><span class="num" style="color:var(--green)">+${botGained.toLocaleString()}</span></div>
     </div>
     <div class="gcc-svg-box">
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
@@ -1609,7 +1716,8 @@ function renderClanBundleParts(cid, clanTeams, accs, logs, statsData){
   let groupGlorySum = 0, matchesDoneSum = 0, activeMatchesSum = 0;
   const grpNodes = clanTeams.map(t => {
     const gid = String(t.group_id || t.clan_id || cid);
-    const gg = Number(t.group_glory || t.total_gained_exp || 0);
+    const liveSum = (t.bots_live || []).reduce((s, b) => s + Number(b.clan_glory || b.gained_glory || b.gained_exp || 0), 0);
+    const gg = Math.max(Number(t.group_glory || 0), Number(t.total_gained_exp || 0), liveSum);
     groupGlorySum += gg;
     matchesDoneSum += Number(t.matches_played || 0);
     activeMatchesSum += Number(t.active_matches || 0);
@@ -1700,13 +1808,19 @@ function renderGuildCard(team, accs, logs, statsData){
   const liveByUid = {};
   (team.bots_live || []).forEach(b => {
     liveByUid[String(b.uid)] = b;
-    squadGlorySum += Number(b.clan_glory || 0);
+    squadGlorySum += Number(b.clan_glory || b.gained_glory || b.gained_exp || 0);
   });
   if (matchedBots.length > 0) {
     activeMatches = Math.max(0, ...matchedBots.map(b => Number(b.active_matches || 0)));
     matchesDone = Math.max(0, ...matchedBots.map(b => Number(b.matches_played ?? b.matches ?? 0)));
+    if (squadGlorySum === 0) {
+      matchedBots.forEach(b => {
+        const lb = liveByUid[String(b.uid)] || {};
+        squadGlorySum += Number(b.clan_glory || lb.clan_glory || b.gained_glory || lb.gained_glory || b.gained_exp || lb.gained_exp || 0);
+      });
+    }
   }
-  const displaySquadGlory = squadGlorySum > 0 ? squadGlorySum : Number(team.group_glory || 0);
+  const displaySquadGlory = Math.max(squadGlorySum, Number(team.group_glory || 0), Number(team.total_gained_exp || 0));
   const maxM = Number(window.maxConcurrentMatches || 0);
 
   let runningBadge = `<div class="gc-running"><span class="d"></span>RUNNING</div>`;
@@ -1733,7 +1847,7 @@ function renderGuildCard(team, accs, logs, statsData){
     const st = String(b.status || "ONLINE").toUpperCase();
     const am = Number(b.active_matches || 0);
     const lb = liveByUid[String(b.uid)] || {};
-    const bg = Number(b.clan_glory ?? lb.clan_glory ?? 0);
+    const bg = Number(b.clan_glory || lb.clan_glory || b.gained_glory || lb.gained_glory || b.gained_exp || lb.gained_exp || 0);
     let cls = "ok", lbl = st.split(" ")[0];
     if (b.is_paused || st === "PAUSED") { cls = "warn"; lbl = "PAUSED"; }
     else if (am > 0 || st.includes("IN_MATCH")) { cls = "match"; lbl = `${am} LIVE`; }
@@ -2137,6 +2251,22 @@ function showPromoPopup(s){
     if(nt){
       const cr = s.signup_credits ?? 12;
       nt.innerHTML = esc(s.app_name || "SHAKIB PREMIUM") + ' Engine Active • <b>' + cr + ' Free Credits on New Account • 1 Device = 1 Account.</b>';
+    }
+    const maxBots = Math.max(4, Math.min(200, Number(s.max_bots_per_launch || 32)));
+    const gSel = document.getElementById("g-count");
+    const gLbl = document.getElementById("g-count-lbl");
+    if(gLbl) gLbl.innerHTML = `<i class="fa-solid fa-robot" style="margin-right:4px"></i>Bots (4–${maxBots} · Squads of 4)`;
+    if(gSel){
+      const prev = gSel.value || "4";
+      const opts = [];
+      for(let n = 1; n <= Math.min(3, maxBots); n++) opts.push(`<option value="${n}">${n} bot${n>1?"s":""}</option>`);
+      for(let n = 4; n <= maxBots; n += 4){
+        const sq = n / 4;
+        opts.push(`<option value="${n}">${n} bots (${sq} Squad${sq>1?"s":""})</option>`);
+      }
+      gSel.innerHTML = opts.join("");
+      if([...gSel.options].some(o => o.value === prev)) gSel.value = prev;
+      else gSel.value = String(Math.min(4, maxBots));
     }
     setTimeout(()=>showPromoPopup(s), 1300);
   }catch(_){}

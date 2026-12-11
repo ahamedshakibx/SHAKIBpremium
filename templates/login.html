@@ -338,9 +338,64 @@ body{
   .auth-box{padding:24px 18px;border-radius:22px}
   .input-wrap input{font-size:16px}
 }
+
+/* YouTube-style Shimmer Skeleton Loader */
+#yt-skeleton{
+  position:fixed;inset:0;z-index:9999;
+  background:var(--bg,#0a0c12);
+  padding:18px;
+  display:flex;flex-direction:column;gap:14px;
+  overflow:hidden;
+  transition:opacity .38s ease, visibility .38s ease;
+}
+#yt-skeleton.hide{opacity:0;visibility:hidden;pointer-events:none}
+.yts-wrap{max-width:1080px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.yts-shimmer{
+  position:relative;overflow:hidden;
+  background:var(--surface,rgba(255,255,255,.06));
+  border:1px solid var(--line,rgba(255,255,255,.08));
+}
+.yts-shimmer::after{
+  content:"";position:absolute;inset:0;
+  transform:translateX(-100%);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.10),transparent);
+  animation:ytShimmer 1.35s infinite;
+}
+@media (prefers-color-scheme:light){
+  .yts-shimmer::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent)}
+}
+@keyframes ytShimmer{100%{transform:translateX(100%)}}
+.yts-top{height:60px;border-radius:18px;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.yts-pill{width:120px;height:22px;border-radius:99px}
+.yts-circle{width:36px;height:36px;border-radius:999px}
+.yts-hero{height:126px;border-radius:22px}
+.yts-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.yts-kpi{height:82px;border-radius:16px}
+.yts-card{height:190px;border-radius:22px}
+@media (max-width:640px){.yts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
+<div id="yt-skeleton" aria-hidden="true">
+  <div class="yts-wrap">
+    <div class="yts-top yts-shimmer">
+      <div class="yts-pill yts-shimmer" style="width:140px"></div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div class="yts-pill yts-shimmer" style="width:76px"></div>
+        <div class="yts-circle yts-shimmer"></div>
+      </div>
+    </div>
+    <div class="yts-hero yts-shimmer"></div>
+    <div class="yts-grid">
+      <div class="yts-kpi yts-shimmer"></div>
+      <div class="yts-kpi yts-shimmer"></div>
+      <div class="yts-kpi yts-shimmer"></div>
+    </div>
+    <div class="yts-card yts-shimmer"></div>
+    <div class="yts-card yts-shimmer" style="height:140px"></div>
+  </div>
+</div>
+
 <div id="rex-cursor" aria-hidden="true"></div>
 
 <div class="auth-box">
@@ -400,6 +455,13 @@ body{
       <div class="input-wrap">
         <i class="fa-solid fa-shield-halved prefix"></i>
         <input id="r-confirm" type="password" placeholder="Repeat password" autocomplete="new-password" required>
+      </div>
+    </div>
+    <div class="field">
+      <label for="r-ref">Referral / Invite Code (Optional)</label>
+      <div class="input-wrap">
+        <i class="fa-solid fa-gift prefix"></i>
+        <input id="r-ref" type="text" placeholder="Enter invite code for bonus credits" autocomplete="off">
       </div>
     </div>
     <button class="submit-btn" id="r-btn" type="submit"><i class="fa-solid fa-crown"></i> Create Account (12 Credits)</button>
@@ -557,7 +619,7 @@ async function handleRegister(e){
     const r = await fetch("/api/auth/register", {
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({username, password, device_id, initial_credits: 12})
+      body: JSON.stringify({username, password, device_id, initial_credits: 12, referral_code: (document.getElementById("r-ref")?.value || "").trim()})
     });
     const d = await r.json();
     if(d.ok){
@@ -613,6 +675,31 @@ async function handleRegister(e){
   }catch(_){}
 })();
 
+
+const _skelStart = Date.now();
+function _hideYtSkeleton(){
+  const el = document.getElementById("yt-skeleton");
+  if(!el || el.classList.contains("hide")) return;
+  const wait = Math.max(0, 750 - (Date.now() - _skelStart));
+  setTimeout(()=>{
+    el.classList.add("hide");
+    setTimeout(()=>el.remove(), 420);
+  }, wait);
+}
+setTimeout(_hideYtSkeleton, 3000);
+
+(function prefillReferral(){
+  try{
+    const sp = new URLSearchParams(location.search);
+    const ref = (sp.get("ref") || "").trim();
+    if(ref){
+      const inp = document.getElementById("r-ref");
+      if(inp) inp.value = ref.toUpperCase();
+      const regBtn = document.querySelectorAll(".tab-btn")[1];
+      if(regBtn) switchAuthTab("register", regBtn);
+    }
+  }catch(_){}
+})();
 (async function checkAlreadyLoggedIn(){
   getDeviceId();
   try{
@@ -621,7 +708,9 @@ async function handleRegister(e){
     if(d.ok){
       location.href = "/dashboard";
     }
-  }catch(_){}
+  }catch(_){}finally{
+    _hideYtSkeleton();
+  }
 })();
 </script>
 </body>

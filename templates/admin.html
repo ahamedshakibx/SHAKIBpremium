@@ -399,9 +399,64 @@ body{
   .row{align-items:flex-start}
   .field input,.field textarea,.admin-search,.lg-field input{font-size:16px}
 }
+
+/* YouTube-style Shimmer Skeleton Loader */
+#yt-skeleton{
+  position:fixed;inset:0;z-index:9999;
+  background:var(--bg,#0a0c12);
+  padding:18px;
+  display:flex;flex-direction:column;gap:14px;
+  overflow:hidden;
+  transition:opacity .38s ease, visibility .38s ease;
+}
+#yt-skeleton.hide{opacity:0;visibility:hidden;pointer-events:none}
+.yts-wrap{max-width:1080px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.yts-shimmer{
+  position:relative;overflow:hidden;
+  background:var(--surface,rgba(255,255,255,.06));
+  border:1px solid var(--line,rgba(255,255,255,.08));
+}
+.yts-shimmer::after{
+  content:"";position:absolute;inset:0;
+  transform:translateX(-100%);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.10),transparent);
+  animation:ytShimmer 1.35s infinite;
+}
+@media (prefers-color-scheme:light){
+  .yts-shimmer::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent)}
+}
+@keyframes ytShimmer{100%{transform:translateX(100%)}}
+.yts-top{height:60px;border-radius:18px;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.yts-pill{width:120px;height:22px;border-radius:99px}
+.yts-circle{width:36px;height:36px;border-radius:999px}
+.yts-hero{height:126px;border-radius:22px}
+.yts-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.yts-kpi{height:82px;border-radius:16px}
+.yts-card{height:190px;border-radius:22px}
+@media (max-width:640px){.yts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
+<div id="yt-skeleton" aria-hidden="true">
+  <div class="yts-wrap">
+    <div class="yts-top yts-shimmer">
+      <div class="yts-pill yts-shimmer" style="width:140px"></div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div class="yts-pill yts-shimmer" style="width:76px"></div>
+        <div class="yts-circle yts-shimmer"></div>
+      </div>
+    </div>
+    <div class="yts-hero yts-shimmer"></div>
+    <div class="yts-grid">
+      <div class="yts-kpi yts-shimmer"></div>
+      <div class="yts-kpi yts-shimmer"></div>
+      <div class="yts-kpi yts-shimmer"></div>
+    </div>
+    <div class="yts-card yts-shimmer"></div>
+    <div class="yts-card yts-shimmer" style="height:140px"></div>
+  </div>
+</div>
+
 <div id="rex-cursor" aria-hidden="true"></div>
 
 <div id="login-screen">
@@ -528,6 +583,14 @@ body{
             <div class="field-row">
                 <div class="field"><label>ImgHippo API Key (User Avatars)</label><input id="set-imghippo-key" type="password" placeholder="Enter ImgHippo API Key"></div>
                 <div class="field"><label>Max Concurrent Live Matches (0 = Unlimited)</label><input id="set-max-concurrent" type="number" min="0" max="500" value="0"></div>
+            </div>
+            <div class="field-row">
+                <div class="field"><label>Max Bots per Launch (4–200)</label><input id="set-max-bots" type="number" min="4" max="200" step="4" value="32"></div>
+                <div class="field"><label>Referral Bonus (Referrer Credits)</label><input id="set-ref-referrer" type="number" min="0" max="10000" value="4"></div>
+            </div>
+            <div class="field-row">
+                <div class="field"><label>Referral Bonus (New User Extra Credits)</label><input id="set-ref-new" type="number" min="0" max="10000" value="4"></div>
+                <div class="field"></div>
             </div>
             <div style="display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 14px;font-size:12.5px;font-weight:700;color:var(--dim)">
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="set-reg-enabled" type="checkbox" checked> Allow New Registrations</label>
@@ -659,6 +722,9 @@ async function loadSiteSettings(){
         setVal("set-logo-url", s.logo_url || "");
         setVal("set-imghippo-key", s.imghippo_api_key || "");
         setVal("set-max-concurrent", s.max_concurrent_matches ?? 0);
+        setVal("set-max-bots", s.max_bots_per_launch ?? 32);
+        setVal("set-ref-referrer", s.referral_referrer_credits ?? 4);
+        setVal("set-ref-new", s.referral_new_user_credits ?? 4);
         const reg = document.getElementById("set-reg-enabled");
         if(reg && document.activeElement !== reg) reg.checked = s.registration_enabled !== false;
         const maint = document.getElementById("set-maint-mode");
@@ -676,7 +742,8 @@ async function loadSiteSettings(){
             document.title = s.app_name + " — Master Admin Panel";
         }
         if(s.logo_url){
-            document.querySelectorAll("img").forEach(im => { if((im.src||"").includes("imghippo") || im.closest(".tb-logo,.lg-logo")) im.src = s.logo_url; });
+            document.documentElement.style.setProperty("--logo-url", "url('" + s.logo_url + "')");
+            document.querySelectorAll("img").forEach(im => { if((im.src||"").includes("imghippo") || im.closest(".tb-logo,.lg-logo,.lg-ic")) im.src = s.logo_url; });
             const fav = document.querySelector("link[rel='icon']"); if(fav) fav.href = s.logo_url;
         }
     }catch(e){}
@@ -694,6 +761,9 @@ async function saveSiteSettings(){
         logo_url: document.getElementById("set-logo-url").value.trim(),
         imghippo_api_key: document.getElementById("set-imghippo-key").value.trim(),
         max_concurrent_matches: Math.max(0, parseInt(document.getElementById("set-max-concurrent").value, 10) || 0),
+        max_bots_per_launch: Math.max(4, Math.min(200, parseInt(document.getElementById("set-max-bots").value, 10) || 32)),
+        referral_referrer_credits: Math.max(0, parseInt(document.getElementById("set-ref-referrer").value, 10) || 0),
+        referral_new_user_credits: Math.max(0, parseInt(document.getElementById("set-ref-new").value, 10) || 0),
         registration_enabled: document.getElementById("set-reg-enabled").checked,
         maintenance_mode: document.getElementById("set-maint-mode").checked,
         popup_enabled: document.getElementById("set-popup-enabled").checked,
@@ -988,7 +1058,39 @@ async function logout(){ await fetch("/api/auth/logout", {method:"POST"}); locat
 document.getElementById("pw-toggle").onclick = () => {
     const p = document.getElementById("pw"); p.type = p.type === "password" ? "text" : "password";
 };
-checkSession();
+
+const _skelStart = Date.now();
+function _hideYtSkeleton(){
+  const el = document.getElementById("yt-skeleton");
+  if(!el || el.classList.contains("hide")) return;
+  const wait = Math.max(0, 750 - (Date.now() - _skelStart));
+  setTimeout(()=>{
+    el.classList.add("hide");
+    setTimeout(()=>el.remove(), 420);
+  }, wait);
+}
+setTimeout(_hideYtSkeleton, 3000);
+
+(async function preloadPublicBranding(){
+    try{
+        const r = await fetch("/api/settings");
+        const d = await r.json();
+        if(d.ok && d.settings){
+            const s = d.settings;
+            if(s.app_name){
+                const lt = document.querySelector(".lg-title"); if(lt) lt.innerText = s.app_name;
+                const tn = document.querySelector(".tb-name"); if(tn) tn.innerText = s.app_name + " ADMIN";
+                document.title = s.app_name + " — Master Admin Panel";
+            }
+            if(s.logo_url){
+                document.documentElement.style.setProperty("--logo-url", "url('" + s.logo_url + "')");
+                document.querySelectorAll(".lg-ic img, .tb-logo img, .lg-logo img").forEach(im => im.src = s.logo_url);
+                const fav = document.querySelector("link[rel='icon']"); if(fav) fav.href = s.logo_url;
+            }
+        }
+    }catch(_){}
+})();
+checkSession().finally(_hideYtSkeleton);
 </script>
 </body>
 </html>
