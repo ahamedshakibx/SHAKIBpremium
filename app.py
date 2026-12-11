@@ -3639,6 +3639,17 @@ async def _get_total_match_count() -> int:
 
 
 # ==================== USERS & COUPONS ====================
+
+def _gen_referral_code(username: str, users: dict) -> str:
+    import random as _rr, string as _rs
+    base = "".join(ch for ch in str(username or "USER").upper() if ch.isalnum())[:4] or "USER"
+    existing = {str(u.get("referral_code") or "").upper() for u in users.values()}
+    for _ in range(30):
+        code = base + "".join(_rr.choices(_rs.ascii_uppercase + _rs.digits, k=4))
+        if code not in existing:
+            return code
+    return base + str(int(time.time()))[-4:]
+
 def load_users() -> dict:
     if not os.path.exists(USERS_FILE):
         default_users = {
@@ -3727,6 +3738,9 @@ DEFAULT_SITE_SETTINGS = {
     "popup_btn_text": "Join Telegram",
     "popup_btn_url": "https://t.me/ur_shakib",
     "popup_duration_sec": 8,
+    "max_bots_per_launch": 32,
+    "referral_referrer_credits": 4,
+    "referral_new_user_credits": 4,
 }
 
 def load_settings() -> dict:
@@ -5723,16 +5737,38 @@ async def api_register(request):
     if u in users:
         return aiohttp.web.json_response({"ok": False, "error": "Username already exists"})
     signup_credits = max(0, int(settings.get("signup_credits", 12)))
+    ref_code_in = str(body.get("referral_code", "")).strip().upper()
+    referred_by = ""
+    if ref_code_in:
+        ref_owner = None
+        for uname, urec in users.items():
+            if str(urec.get("referral_code") or "").upper() == ref_code_in:
+                ref_owner = uname
+                break
+        if not ref_owner:
+            return aiohttp.web.json_response({"ok": False, "error": "Invalid referral code"})
+        referred_by = ref_owner
+        signup_credits += max(0, int(settings.get("referral_new_user_credits", 4)))
+        ref_bonus = max(0, int(settings.get("referral_referrer_credits", 4)))
+        users[ref_owner]["credits"] = int(users[ref_owner].get("credits", 0)) + ref_bonus
+        users[ref_owner]["referral_credits_earned"] = int(users[ref_owner].get("referral_credits_earned", 0)) + ref_bonus
+        users[ref_owner].setdefault("referrals", []).append({"username": u, "bonus": ref_bonus, "at": time.time()})
+
+    my_ref_code = _gen_referral_code(u, users)
     users[u] = {
         "password": _hash_password(p),
         "is_admin": False,
         "credits": signup_credits,
         "guilds": [],
         "is_premium": False,
+        "referral_code": my_ref_code,
+        "referred_by": referred_by,
+        "referrals": [],
+        "referral_credits_earned": 0,
         "created": time.time(),
     }
     save_users(users)
-    return aiohttp.web.json_response({"ok": True, "credits": signup_credits})
+    return aiohttp.web.json_response({"ok": True, "credits": signup_credits, "referral_code": my_ref_code})
 
 
 async def api_login(request):
@@ -5765,6 +5801,10 @@ async def api_me(request):
         return aiohttp.web.json_response({"ok": False, "error": "Not authenticated"})
     users = load_users()
     user_rec = users.get(s["username"], {})
+    if s["username"] in users and not user_rec.get("referral_code"):
+        users[s["username"]]["referral_code"] = _gen_referral_code(s["username"], users)
+        save_users(users)
+        user_rec = users[s["username"]]
     return aiohttp.web.json_response({
         "ok": True,
         "username": s["username"],
@@ -5773,6 +5813,7 @@ async def api_me(request):
         "guilds": user_rec.get("guilds", []),
         "avatar_url": user_rec.get("avatar_url", ""),
         "is_premium": bool(user_rec.get("is_premium", False)),
+        "referral_code": user_rec.get("referral_code", ""),
     })
 
 
@@ -5810,7 +5851,8 @@ async def api_start_guild(request):
                     "uid": str(item["uid"]).strip(),
                     "password": str(item["password"]).strip(),
                 })
-    count = len(custom_accounts) if custom_accounts else max(1, min(49, int(body.get("count", 4))))
+    _max_bots = max(4, min(200, int(load_settings().get("max_bots_per_launch", 32) or 32)))
+    count = len(custom_accounts) if custom_accounts else max(1, min(_max_bots, int(body.get("count", 4))))
     target_matches = max(0, min(5000, int(body.get("target_matches", 0) or 0)))
     bot_name_raw = str(body.get("bot_name") or "").strip()[:12]
     region = str(body.get("region", "BD")).upper()
@@ -5907,8 +5949,8 @@ async def api_teams(request):
                 "level": int(live.get("level") or a.get("level") or 2),
                 "exp": int(live.get("exp") or a.get("exp") or 48),
                 "gained_exp": gx,
-                "clan_glory": mg,
-                "gained_glory": mg_gain,
+                "clan_glory": (mg if mg > 0 else gx),
+                "gained_glory": (mg_gain if mg_gain > 0 else gx),
                 "last_match_time": live.get("last_match_time") or "Ready",
             })
 
@@ -5940,15 +5982,15 @@ async def api_teams(request):
 
         t_copy["clan_name"] = c_summary["clan_name"]
         t_copy["clan_info"] = c_summary
-        t_copy["group_glory"] = group_member_glory
-        t_copy["group_glory_gained"] = group_member_gained
+        _eff_group_glory = group_member_glory if group_member_glory > 0 else (max(0, cur_w - init_w) if cur_w > init_w else total_exp_gained)
+        t_copy["group_glory"] = _eff_group_glory
+        t_copy["group_glory_gained"] = group_member_gained if group_member_glory > 0 else _eff_group_glory
         _tgt_m = int(t.get("target_matches") or br_engine._get_team_state(str(t.get("group_id") or cid)).get("target_matches") or 0)
         _ts_ref = br_engine._get_team_state(str(t.get("group_id") or cid))
         _all_done = bool(
-            _tgt_m > 0
-            and bots_live
-            and active_matches == 0
-            and (_ts_ref.get("target_reached") or all(b["status"] in ("COMPLETED", "PAUSED") and b["matches_played"] >= _tgt_m for b in bots_live))
+            _ts_ref.get("target_reached")
+            or (_tgt_m > 0 and bots_live and active_matches == 0 and matches_played >= _tgt_m)
+            or (bots_live and active_matches == 0 and all(b["status"] == "COMPLETED" for b in bots_live))
         )
         t_copy["target_matches"] = _tgt_m
         t_copy["completed"] = _all_done
@@ -6058,6 +6100,28 @@ async def api_squad_info(request):
                 "region": str(acc_info.get("region") or t.get("region") or "BD"),
             })
     return aiohttp.web.json_response({"ok": True, "clan_id": clan_id, "bots": bots})
+
+
+
+async def api_user_referrals(request):
+    s = _current_user(request)
+    if not s:
+        return aiohttp.web.json_response({"ok": False, "error": "Not logged in"})
+    users = load_users()
+    u = users.get(s["username"], {})
+    if s["username"] in users and not u.get("referral_code"):
+        users[s["username"]]["referral_code"] = _gen_referral_code(s["username"], users)
+        save_users(users)
+        u = users[s["username"]]
+    st = load_settings()
+    return aiohttp.web.json_response({
+        "ok": True,
+        "referral_code": u.get("referral_code", ""),
+        "referrals": list(reversed(u.get("referrals", []))),
+        "referral_credits_earned": int(u.get("referral_credits_earned", 0)),
+        "referrer_bonus": int(st.get("referral_referrer_credits", 4)),
+        "new_user_bonus": int(st.get("referral_new_user_credits", 4)),
+    })
 
 
 async def api_history(request):
@@ -6260,7 +6324,7 @@ async def fetch_clan_info_live(clan_id: str, region: str = "BD", force: bool = F
 
     if ch.get("initial_total_glory") is None and cur_t > 0:
         ch["initial_total_glory"] = cur_t
-    if ch.get("initial_weekly_glory") is None or (cur_w > 0 and cur_w < int(ch.get("initial_weekly_glory") or 0)):
+    if ch.get("initial_weekly_glory") is None or int(ch.get("initial_weekly_glory") or 0) == 0 or (cur_w > 0 and cur_w < int(ch.get("initial_weekly_glory") or 0)):
         ch["initial_weekly_glory"] = cur_w
 
     init_t = int(ch.get("initial_total_glory") or 0)
@@ -6695,6 +6759,21 @@ async def api_admin_save_settings(request):
         cur["popup_btn_text"] = str(body["popup_btn_text"]).strip()[:40]
     if "popup_btn_url" in body:
         cur["popup_btn_url"] = str(body["popup_btn_url"]).strip()[:300]
+    if "max_bots_per_launch" in body:
+        try:
+            cur["max_bots_per_launch"] = max(4, min(200, int(body["max_bots_per_launch"])))
+        except Exception:
+            pass
+    if "referral_referrer_credits" in body:
+        try:
+            cur["referral_referrer_credits"] = max(0, min(1000, int(body["referral_referrer_credits"])))
+        except Exception:
+            pass
+    if "referral_new_user_credits" in body:
+        try:
+            cur["referral_new_user_credits"] = max(0, min(1000, int(body["referral_new_user_credits"])))
+        except Exception:
+            pass
     if "popup_duration_sec" in body:
         try:
             cur["popup_duration_sec"] = max(2, min(60, int(body["popup_duration_sec"])))
@@ -6759,6 +6838,7 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_post("/api/user/avatar", api_upload_avatar)
     app.router.add_get("/api/user/squad_info", api_squad_info)
     app.router.add_get("/api/user/history", api_history)
+    app.router.add_get("/api/user/referrals", api_user_referrals)
     app.router.add_get("/api/notices", api_notices)
 
     # Admin APIs
