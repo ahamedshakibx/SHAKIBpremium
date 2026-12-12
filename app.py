@@ -3727,7 +3727,7 @@ DEFAULT_SITE_SETTINGS = {
     "signup_credits": 12,
     "telegram_url": "https://t.me/ur_shakib",
     "telegram_handle": "@Ahamed_Shakibx",
-    "logo_url": "https://i.imghippo.com/files/PAQ2100Ml.png",
+    "logo_url": "https://i.imghippo.com/files/vOE1993s.png",
     "registration_enabled": True,
     "maintenance_mode": False,
     "imghippo_api_key": "",
@@ -3741,7 +3741,19 @@ DEFAULT_SITE_SETTINGS = {
     "max_bots_per_launch": 32,
     "referral_referrer_credits": 4,
     "referral_new_user_credits": 4,
+    "social_links": {
+        "telegram": "",
+        "youtube": "",
+        "tiktok": "",
+        "facebook": "",
+        "instagram": "",
+        "whatsapp": "",
+        "discord": "",
+        "x": "",
+    },
 }
+
+SOCIAL_LINK_KEYS = ("telegram", "youtube", "tiktok", "facebook", "instagram", "whatsapp", "discord", "x")
 
 def load_settings() -> dict:
     data = dict(DEFAULT_SITE_SETTINGS)
@@ -6543,6 +6555,8 @@ async def api_upload_avatar(request):
             return aiohttp.web.json_response({"ok": False, "error": "No image file provided"})
         filename = field.filename or "avatar.png"
         content_type = field.headers.get("Content-Type", "image/png")
+        if content_type and not content_type.lower().startswith("image/"):
+            return aiohttp.web.json_response({"ok": False, "error": "Only image files are allowed"})
         chunks = []
         total_size = 0
         while True:
@@ -6678,6 +6692,8 @@ async def api_admin_upload_image(request):
             return aiohttp.web.json_response({"ok": False, "error": "No image file provided"})
         filename = field.filename or "logo.png"
         content_type = field.headers.get("Content-Type", "image/png")
+        if content_type and not content_type.lower().startswith("image/"):
+            return aiohttp.web.json_response({"ok": False, "error": "Only image files are allowed"})
         chunks = []
         total_size = 0
         while True:
@@ -6689,6 +6705,8 @@ async def api_admin_upload_image(request):
                 return aiohttp.web.json_response({"ok": False, "error": "Image too large (max 5MB)"})
             chunks.append(chunk)
         img_bytes = b"".join(chunks)
+        if not img_bytes:
+            return aiohttp.web.json_response({"ok": False, "error": "Empty file"})
         loop = asyncio.get_running_loop()
         def _do_up():
             import requests as _req
@@ -6779,6 +6797,13 @@ async def api_admin_save_settings(request):
             cur["popup_duration_sec"] = max(2, min(60, int(body["popup_duration_sec"])))
         except Exception:
             pass
+    if "social_links" in body and isinstance(body["social_links"], dict):
+        incoming_social = body["social_links"]
+        clean_social = dict(cur.get("social_links") or DEFAULT_SITE_SETTINGS["social_links"])
+        for key in SOCIAL_LINK_KEYS:
+            if key in incoming_social:
+                clean_social[key] = str(incoming_social.get(key, "")).strip()[:300]
+        cur["social_links"] = clean_social
     save_settings(cur)
     return aiohttp.web.json_response({"ok": True, "settings": cur})
 
