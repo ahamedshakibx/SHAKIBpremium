@@ -6,13 +6,13 @@
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#070605" media="(prefers-color-scheme: dark)">
 <title>SHAKIB PREMIUM — Royal Dashboard</title>
-<link rel="icon" href="https://i.imghippo.com/files/PAQ2100Ml.png">
+<link rel="icon" href="https://i.imghippo.com/files/vOE1993s.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <style>
 :root{
   color-scheme:light dark;
-  --logo-url:url('https://i.imghippo.com/files/PAQ2100Ml.png');
+  --logo-url:url('https://i.imghippo.com/files/vOE1993s.png');
   --ease-ios:cubic-bezier(0.22,1,0.36,1);
   --ease-spring:cubic-bezier(0.34,1.56,0.64,1);
 
@@ -200,7 +200,7 @@ button,input,select,textarea{font:inherit}
 }
 
 @media (pointer:fine) and (hover:hover){
-  body,a,button,.btn-act,.buy-banner,.launch-btn,.ref,.nav-btn,.avatar-btn,.cred-pill,.map-grp-node{cursor:none}
+  body,a,button,.btn-act,.buy-banner,.launch-btn,.ref,.nav-btn,.avatar-btn,.cred-pill,.map-grp-node,.file-drop,.social-icon-btn,.ref-copy-btn{cursor:none}
   input,select,textarea{cursor:text}
 }
 body{
@@ -516,6 +516,70 @@ body{
 .gc-stat .l{font-size:9.5px;color:var(--muted);text-transform:uppercase;font-weight:800}
 .gc-stat .v{font:900 14px 'JetBrains Mono',monospace;color:var(--text);margin-top:2px}
 .gc-stat .v.gold{color:var(--gold)}.gc-stat .v.green{color:var(--green)}
+
+/* ===== Premium Referral Chips ===== */
+.ref-chip{
+  border-radius:16px;border:1.3px solid var(--line2);
+  background:linear-gradient(155deg,rgba(248,198,78,.14) 0%,rgba(248,198,78,.04) 55%,rgba(248,198,78,.07) 100%);
+  padding:13px 14px;margin-bottom:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+  position:relative;overflow:hidden;
+}
+.ref-chip::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(120px 60px at 85% -10%,rgba(248,198,78,.22),transparent 70%);
+}
+.ref-chip-label{
+  display:flex;align-items:center;gap:6px;font:800 10px 'Inter',sans-serif;
+  text-transform:uppercase;letter-spacing:.6px;color:var(--gold2);margin-bottom:9px;
+}
+.ref-chip-row{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+.ref-chip-value{
+  flex:1;min-width:0;font:800 16px/1.3 'JetBrains Mono',monospace;letter-spacing:1.5px;
+  color:var(--text);background:var(--input-bg);border:1px solid var(--line);
+  border-radius:11px;padding:10px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.ref-chip-value.link{font-size:11.5px;font-weight:700;letter-spacing:.2px}
+.ref-copy-btn{
+  flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  width:46px;height:42px;border-radius:11px;border:1px solid var(--cta-border);
+  background:var(--cta-grad);color:var(--cta-text);font-size:15px;cursor:pointer;
+  box-shadow:0 6px 16px rgba(216,138,32,.32);transition:transform .18s var(--ease-spring),box-shadow .18s ease,background .25s ease;
+}
+.ref-copy-btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(216,138,32,.42)}
+.ref-copy-btn:active{transform:scale(.92)}
+.ref-copy-btn.copied{background:linear-gradient(135deg,#6ee7b7 0%,#34d399 60%,#10b981 100%);border-color:rgba(167,243,208,.8);color:#06281c}
+.ref-copy-btn.wide{width:auto;padding:0 16px;font:800 12px 'Inter',sans-serif}
+@media (max-width:380px){ .ref-copy-btn.wide span{display:none} }
+
+/* ===== Premium file inputs ===== */
+.file-drop{
+  position:relative;display:flex;align-items:center;gap:12px;
+  border:1.5px dashed var(--line2);border-radius:14px;padding:13px 14px;
+  background:var(--surface-2);cursor:pointer;transition:border-color .2s ease,background .2s ease,transform .18s ease;
+}
+.file-drop:hover{border-color:var(--gold);background:var(--btn-sec-hover);transform:translateY(-1px)}
+.file-drop:active{transform:scale(.99)}
+.file-drop input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.file-drop-ic{
+  flex-shrink:0;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+  background:var(--cta-grad);color:var(--cta-text);font-size:16px;box-shadow:0 4px 12px rgba(216,138,32,.3);
+}
+.file-drop-text{flex:1;min-width:0}
+.file-drop-title{font:800 12.5px 'Inter',sans-serif;color:var(--text)}
+.file-drop-sub{font:600 10.5px 'Inter',sans-serif;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ===== Social media links (Account tab) ===== */
+.social-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:10px}
+.social-icon-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+  padding:14px 6px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);
+  color:var(--text);text-decoration:none;transition:transform .2s var(--ease-spring),border-color .2s ease,background .2s ease,box-shadow .2s ease;
+}
+.social-icon-btn i{font-size:19px}
+.social-icon-btn span{font:700 9.5px 'Inter',sans-serif;color:var(--dim)}
+.social-icon-btn:hover{transform:translateY(-3px);border-color:var(--sb,var(--gold));box-shadow:0 10px 20px rgba(0,0,0,.28)}
+.social-icon-btn:hover i{color:var(--sb,var(--gold))}
+.social-empty{font-size:12px;color:var(--muted);text-align:center;padding:10px 0}
 .gc-stat div[style*="background:#080604"]{
   background:var(--chart-track) !important;
   border-color:var(--line) !important;
@@ -763,7 +827,7 @@ body{
 
 <header class="topbar">
   <a class="tb-brand" href="/dashboard">
-    <div class="tb-logo"><img src="https://i.imghippo.com/files/PAQ2100Ml.png" alt="SHAKIB PREMIUM"></div>
+    <div class="tb-logo"><img src="https://i.imghippo.com/files/vOE1993s.png" alt="SHAKIB PREMIUM" referrerpolicy="no-referrer"></div>
     <div>
       <div class="tb-name">SHAKIB PREMIUM</div>
       <div class="tb-tag">Royal Squad Hub</div>
@@ -862,8 +926,15 @@ body{
         <div class="field">
           <label><i class="fa-solid fa-file-code" style="margin-right:4px"></i>Optional: Guest .dat Files</label>
           <div style="display:flex;gap:8px;align-items:center">
-            <input id="g-dat-files" type="file" accept=".dat,.json,.txt" multiple style="padding:9px 10px;font-size:12px">
-            <button type="button" class="btn-act" id="g-dat-clear" onclick="clearDatFiles()" style="display:none;white-space:nowrap"><i class="fa-solid fa-xmark"></i>Clear</button>
+            <label class="file-drop" for="g-dat-files" style="flex:1;padding:10px 12px">
+              <input id="g-dat-files" type="file" accept=".dat,.json,.txt" multiple>
+              <div class="file-drop-ic" style="width:32px;height:32px;font-size:13px"><i class="fa-solid fa-file-arrow-up"></i></div>
+              <div class="file-drop-text">
+                <div class="file-drop-title" style="font-size:12px">Choose .dat Files</div>
+                <div class="file-drop-sub">.dat, .json or .txt · multiple allowed</div>
+              </div>
+            </label>
+            <button type="button" class="btn-act" id="g-dat-clear" onclick="clearDatFiles()" style="display:none;white-space:nowrap;flex-shrink:0"><i class="fa-solid fa-xmark"></i>Clear</button>
           </div>
           <div id="dat-status" style="font-size:11px;color:var(--muted);margin-top:5px">Leave empty to auto-generate guest bots</div>
         </div>
@@ -945,11 +1016,15 @@ body{
 
     <div class="card">
       <div class="card-head"><div class="card-ic"><i class="fa-solid fa-camera"></i></div><div class="card-title">Profile Picture</div></div>
-      <div class="field" style="margin-bottom:12px">
-        <label>Select Image (Auto Square Crop &amp; Adjust · Max 5MB)</label>
-        <input id="avatar-file-input" type="file" accept="image/png,image/jpeg,image/webp" style="padding:10px" onchange="openAvatarCropper(this)">
-      </div>
-      <button class="launch-btn" id="avatar-upload-btn" type="button" onclick="document.getElementById('avatar-file-input').click()"><i class="fa-solid fa-crop-simple"></i> Choose &amp; Crop Profile Picture</button>
+      <label class="file-drop" for="avatar-file-input">
+        <input id="avatar-file-input" type="file" accept="image/png,image/jpeg,image/webp" onchange="openAvatarCropper(this)">
+        <div class="file-drop-ic"><i class="fa-solid fa-camera-retro"></i></div>
+        <div class="file-drop-text">
+          <div class="file-drop-title">Choose &amp; Crop Profile Picture</div>
+          <div class="file-drop-sub">PNG, JPG or WEBP · Auto square crop · Max 5MB</div>
+        </div>
+        <i class="fa-solid fa-chevron-right" style="color:var(--muted);font-size:12px;flex-shrink:0"></i>
+      </label>
       <div id="avatar-msg" class="msg"></div>
     </div>
 
@@ -970,6 +1045,14 @@ body{
       <button class="launch-btn" onclick="changePassword()"><i class="fa-solid fa-key"></i> Update Password</button>
       <div id="pw-msg" class="msg"></div>
     </div>
+
+    <div class="card" id="social-links-card">
+      <div class="card-head"><div class="card-ic"><i class="fa-solid fa-share-nodes"></i></div><div class="card-title">Official Social Media</div></div>
+      <div style="font-size:12px;color:var(--dim);margin-bottom:13px">Follow our official channels for updates, giveaways &amp; support.</div>
+      <div class="social-grid" id="social-links-grid">
+        <div class="social-empty">Links will appear here once added by the admin.</div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -984,18 +1067,18 @@ body{
         <div class="gc-stat"><div class="l">Total Referrals</div><div class="v" id="ref-total-cnt">0</div></div>
         <div class="gc-stat"><div class="l">Credits Earned</div><div class="v gold" id="ref-earned-cr">0</div></div>
       </div>
-      <div class="field" style="margin-bottom:12px">
-        <label>Your Referral Code</label>
-        <div style="display:flex;gap:8px;align-items:center">
-          <input id="ref-code-val" type="text" readonly value="Loading..." style="flex:1;font-family:'JetBrains Mono',monospace;font-weight:800;letter-spacing:1px">
-          <button class="btn btn-sm btn-gold" type="button" onclick="copyRefCode()"><i class="fa-solid fa-copy"></i> Copy</button>
+      <div class="ref-chip">
+        <div class="ref-chip-label"><i class="fa-solid fa-ticket"></i> Your Referral Code</div>
+        <div class="ref-chip-row">
+          <input id="ref-code-val" class="ref-chip-value" type="text" readonly value="Loading...">
+          <button class="ref-copy-btn" id="ref-copy-code-btn" type="button" onclick="copyRefCode(this)" title="Copy code"><i class="fa-solid fa-copy"></i></button>
         </div>
       </div>
-      <div class="field" style="margin-bottom:14px">
-        <label>Your Invite Link</label>
-        <div style="display:flex;gap:8px;align-items:center">
-          <input id="ref-link-val" type="text" readonly value="Loading..." style="flex:1;font-size:12px">
-          <button class="btn btn-sm btn-gold" type="button" onclick="copyRefLink()"><i class="fa-solid fa-share-nodes"></i> Copy Link</button>
+      <div class="ref-chip" style="margin-bottom:14px">
+        <div class="ref-chip-label"><i class="fa-solid fa-link"></i> Your Invite Link</div>
+        <div class="ref-chip-row">
+          <input id="ref-link-val" class="ref-chip-value link" type="text" readonly value="Loading...">
+          <button class="ref-copy-btn wide" id="ref-copy-link-btn" type="button" onclick="copyRefLink(this)" title="Copy link"><i class="fa-solid fa-share-nodes"></i><span>Copy</span></button>
         </div>
       </div>
       <div class="card-head" style="margin-top:6px"><div class="card-ic"><i class="fa-solid fa-users"></i></div><div class="card-title">Referred Friends</div></div>
@@ -1091,7 +1174,7 @@ body{
 </div>
 
 <script>
-let LOGO_SRC = "https://i.imghippo.com/files/PAQ2100Ml.png";
+let LOGO_SRC = "https://i.imghippo.com/files/vOE1993s.png";
 
 /* Mini Logo Cursor Controller */
 (() => {
@@ -1103,7 +1186,7 @@ let LOGO_SRC = "https://i.imghippo.com/files/PAQ2100Ml.png";
     tx = e.clientX; ty = e.clientY;
     if (!active) { cx = tx; cy = ty; active = true; }
     cur.classList.add("visible");
-    const hoverEl = e.target.closest("a,button,.btn-act,.buy-banner,.launch-btn,.ref,.nav-btn,.avatar-btn,.cred-pill,.map-grp-node");
+    const hoverEl = e.target.closest("a,button,.btn-act,.buy-banner,.launch-btn,.ref,.nav-btn,.avatar-btn,.cred-pill,.map-grp-node,.file-drop,.social-icon-btn");
     cur.classList.toggle("hovering", !!hoverEl);
   }, { passive: true });
 
@@ -1205,15 +1288,24 @@ async function loadReferrals(){
     }
   }catch(_){}
 }
-function copyRefCode(){
+function _flashCopied(btn, iconHtml){
+  if(!btn) return;
+  if(btn._copyTimer) clearTimeout(btn._copyTimer);
+  const original = btn._origHtml || btn.innerHTML;
+  btn._origHtml = original;
+  btn.classList.add("copied");
+  btn.innerHTML = iconHtml;
+  btn._copyTimer = setTimeout(()=>{ btn.classList.remove("copied"); btn.innerHTML = original; }, 1600);
+}
+function copyRefCode(btn){
   const v = document.getElementById("ref-code-val")?.value || "";
   if(!v) return;
-  navigator.clipboard?.writeText(v).then(()=>toast("Referral code copied!", "success")).catch(()=>toast("Copy failed", "error"));
+  navigator.clipboard?.writeText(v).then(()=>{ toast("Referral code copied!", "success"); _flashCopied(btn, '<i class="fa-solid fa-check"></i>'); }).catch(()=>toast("Copy failed", "error"));
 }
-function copyRefLink(){
+function copyRefLink(btn){
   const v = document.getElementById("ref-link-val")?.value || "";
   if(!v) return;
-  navigator.clipboard?.writeText(v).then(()=>toast("Invite link copied!", "success")).catch(()=>toast("Copy failed", "error"));
+  navigator.clipboard?.writeText(v).then(()=>{ toast("Invite link copied!", "success"); _flashCopied(btn, '<i class="fa-solid fa-check"></i><span>Copied</span>'); }).catch(()=>toast("Copy failed", "error"));
 }
 
 async function loadMe(){
@@ -1289,6 +1381,8 @@ function openAvatarCropper(inp){
         const z = document.getElementById("crop-zoom");
         if(z) z.value = "1";
         drawCropCanvas();
+        const modalMsg = document.getElementById("crop-modal-msg");
+        if(modalMsg){ modalMsg.className = "msg"; modalMsg.innerText = ""; }
         document.getElementById("crop-modal-bg").classList.add("active");
       };
       norm.src = tmp.toDataURL("image/png");
@@ -1349,6 +1443,8 @@ async function cropAndUploadAvatar(){
   if(!_cropImg) return;
   const btn = document.getElementById("crop-save-btn");
   const msg = document.getElementById("avatar-msg");
+  const modalMsg = document.getElementById("crop-modal-msg");
+  if(modalMsg){ modalMsg.className = "msg"; modalMsg.innerText = ""; }
   const out = document.createElement("canvas");
   out.width = 512; out.height = 512;
   const ctx = out.getContext("2d");
@@ -1382,10 +1478,13 @@ async function cropAndUploadAvatar(){
         toast("Profile picture updated!", "success");
         closeCropModal();
       } else {
-        if(msg){ msg.className = "msg err"; msg.innerText = "❌ " + (d.error || "Upload failed"); }
-        toast(d.error || "Upload failed", "error");
+        const errText = d.error || "Upload failed";
+        if(msg){ msg.className = "msg err"; msg.innerText = "❌ " + errText; }
+        if(modalMsg){ modalMsg.className = "msg err"; modalMsg.innerText = "❌ " + errText; }
+        toast(errText, "error");
       }
     }catch(e){
+      if(modalMsg){ modalMsg.className = "msg err"; modalMsg.innerText = "❌ Network error. Please try again."; }
       toast("Network error", "error");
     }finally{
       btn.disabled = false;
@@ -1414,35 +1513,6 @@ function renderUserAvatar(url, username){
   } else {
     if(tbAv){ tbAv.textContent = initial; tbAv.style.padding = ""; }
     if(accAv){ accAv.innerHTML = '<i class="fa-solid fa-user"></i>'; }
-  }
-}
-
-async function uploadAvatar(){
-  const inp = document.getElementById("avatar-file-input");
-  const msg = document.getElementById("avatar-msg");
-  const btn = document.getElementById("avatar-upload-btn");
-  msg.className = "msg";
-  if(!inp || !inp.files || !inp.files.length){
-    msg.className = "msg err"; msg.innerText = "Select an image file first."; return;
-  }
-  const fd = new FormData();
-  fd.append("file", inp.files[0]);
-  btn.disabled = true;
-  try{
-    const r = await fetch("/api/user/avatar", {method:"POST", body:fd});
-    const d = await r.json();
-    if(d.ok && d.avatar_url){
-      me.avatar_url = d.avatar_url;
-      renderUserAvatar(d.avatar_url, me.username);
-      msg.className = "msg ok"; msg.innerText = "✅ Profile picture updated!";
-      toast("Profile picture updated", "success");
-    } else {
-      msg.className = "msg err"; msg.innerText = "❌ " + (d.error || "Upload failed");
-    }
-  }catch(e){
-    msg.className = "msg err"; msg.innerText = "❌ Network error";
-  }finally{
-    btn.disabled = false;
   }
 }
 
@@ -1745,7 +1815,7 @@ function renderClanBundleParts(cid, clanTeams, accs, logs, statsData){
     <div class="clan-hero">
       <div class="ch-pill"><i class="fa-solid fa-crown"></i>${activeMatchesSum > 0 ? `${activeMatchesSum} LIVE MATCHES` : "SHAKIB PREMIUM SQUAD"}</div>
       <div class="ch-left">
-        <div class="ch-avatar"><img src="${LOGO_SRC}" alt="REX"><span class="lv">LV.${lv}</span></div>
+        <div class="ch-avatar"><img src="${LOGO_SRC}" alt="REX" referrerpolicy="no-referrer"><span class="lv">LV.${lv}</span></div>
         <div>
           <div class="ch-title">${esc(clanName)}</div>
           <div class="ch-slogan">"${esc(slogan)}"</div>
@@ -2221,6 +2291,32 @@ function showPromoPopup(s){
   _promoTimer = setTimeout(()=>{ clearInterval(iv); closePromoPopup(); }, dur * 1000);
 }
 
+const SOCIAL_PLATFORM_META = {
+  telegram:  { label: "Telegram",  icon: "fa-brands fa-telegram",   color: "#24A1DE" },
+  youtube:   { label: "YouTube",   icon: "fa-brands fa-youtube",    color: "#FF0000" },
+  tiktok:    { label: "TikTok",    icon: "fa-brands fa-tiktok",     color: "#ffffff" },
+  facebook:  { label: "Facebook",  icon: "fa-brands fa-facebook",   color: "#1877F2" },
+  instagram: { label: "Instagram", icon: "fa-brands fa-instagram", color: "#E1306C" },
+  whatsapp:  { label: "WhatsApp",  icon: "fa-brands fa-whatsapp",   color: "#25D366" },
+  discord:   { label: "Discord",   icon: "fa-brands fa-discord",    color: "#5865F2" },
+  x:         { label: "X",         icon: "fa-brands fa-x-twitter",  color: "#ffffff" }
+};
+function renderSocialLinks(social){
+  const grid = document.getElementById("social-links-grid");
+  if(!grid) return;
+  const links = social && typeof social === "object" ? social : {};
+  const active = Object.keys(SOCIAL_PLATFORM_META).filter(k => String(links[k] || "").trim());
+  if(!active.length){
+    grid.innerHTML = '<div class="social-empty">Links will appear here once added by the admin.</div>';
+    return;
+  }
+  grid.innerHTML = active.map(key => {
+    const meta = SOCIAL_PLATFORM_META[key];
+    const url = String(links[key]).trim();
+    return `<a class="social-icon-btn" style="--sb:${meta.color}" href="${escAttr(url)}" target="_blank" rel="noopener noreferrer"><i class="${meta.icon}"></i><span>${esc(meta.label)}</span></a>`;
+  }).join("");
+}
+
 (async function applySiteSettings(){
   try{
     const r = await fetch("/api/settings");
@@ -2235,11 +2331,17 @@ function showPromoPopup(s){
       const tt = document.querySelector(".tb-tag"); if(tt) tt.innerText = s.app_tagline;
     }
     if(s.logo_url){
+      const DEFAULT_LOGO = "https://i.imghippo.com/files/vOE1993s.png";
       LOGO_SRC = s.logo_url;
       document.documentElement.style.setProperty("--logo-url", "url('" + s.logo_url + "')");
-      document.querySelectorAll(".tb-logo img, .ch-avatar img").forEach(im => im.src = s.logo_url);
+      document.querySelectorAll(".tb-logo img, .ch-avatar img").forEach(im => {
+        im.referrerPolicy = "no-referrer";
+        im.src = s.logo_url;
+        im.onerror = function(){ this.onerror = null; this.src = DEFAULT_LOGO; };
+      });
       const fav = document.querySelector("link[rel='icon']"); if(fav) fav.href = s.logo_url;
     }
+    renderSocialLinks(s.social_links);
     if(s.telegram_url){
       const bb = document.querySelector(".buy-banner"); if(bb) bb.href = s.telegram_url;
     }
@@ -2335,6 +2437,7 @@ loadMe().then(()=>Promise.resolve(loadBots())).finally(()=>{ _hideYtSkeleton(); 
       </div>
       <div style="font-size:11px;color:var(--muted)">Drag image to adjust position · Square 512×512</div>
       <button class="launch-btn" id="crop-save-btn" type="button" onclick="cropAndUploadAvatar()" style="width:100%"><i class="fa-solid fa-cloud-arrow-up"></i> Crop &amp; Save Picture</button>
+      <div id="crop-modal-msg" class="msg" style="width:100%"></div>
     </div>
   </div>
 </div>

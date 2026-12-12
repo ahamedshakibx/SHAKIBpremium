@@ -6,13 +6,13 @@
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#070605" media="(prefers-color-scheme: dark)">
 <title>SHAKIB PREMIUM • Live Indexer &amp; Control Center</title>
-<link rel="icon" href="https://i.imghippo.com/files/PAQ2100Ml.png">
+<link rel="icon" href="https://i.imghippo.com/files/vOE1993s.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <style>
 :root{
   color-scheme:light dark;
-  --logo-url:url('https://i.imghippo.com/files/PAQ2100Ml.png');
+  --logo-url:url('https://i.imghippo.com/files/vOE1993s.png');
   --ease-ios:cubic-bezier(0.22,1,0.36,1);
   --ease-spring:cubic-bezier(0.34,1.56,0.64,1);
 
@@ -473,7 +473,7 @@ body{
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <div class="logo"><img src="https://i.imghippo.com/files/PAQ2100Ml.png" alt="SHAKIB PREMIUM"></div>
+      <div class="logo"><img src="https://i.imghippo.com/files/vOE1993s.png" alt="SHAKIB PREMIUM" referrerpolicy="no-referrer"></div>
       <div>
         <div class="brand-row"><h1>SHAKIB PREMIUM <span>GLORY INDEXER</span></h1><span class="live-pill"><i></i>LIVE</span></div>
         <p>Live clan telemetry, weekly glory growth chart &amp; bot match indexer</p>
@@ -550,7 +550,7 @@ body{
 
 <script>
 const $ = id => document.getElementById(id);
-const LOGO_SRC = "https://i.imghippo.com/files/PAQ2100Ml.png";
+let LOGO_SRC = "https://i.imghippo.com/files/vOE1993s.png";
 let allAccounts = [], allTeams = [], clanMap = {}, allPaused = false, activeFilter = "all", clientHistoryFallback = [];
 
 /* Mini Logo Cursor Controller */
@@ -632,7 +632,7 @@ function renderGuildIndexer(){
     <div class="gi-card">
       <div class="gi-top">
         <div class="gi-left">
-          <div class="gi-av"><img src="${LOGO_SRC}" alt="REX"><span>LV.${lv}</span></div>
+          <div class="gi-av"><img src="${LOGO_SRC}" alt="REX" referrerpolicy="no-referrer"><span>LV.${lv}</span></div>
           <div><div class="gi-name">${esc(name)}</div><div class="gi-id">Guild ID: ${esc(cid)}</div><div class="gi-meta">${esc(region)} · ${teams.length} Squads</div></div>
         </div>
         <div class="gi-right">
@@ -809,10 +809,15 @@ $("account-form").onsubmit = async e => {
       if(h1) h1.innerHTML = esc(s.app_name) + ' <span>GLORY INDEXER</span>';
     }
     if(s.logo_url){
+      const DEFAULT_LOGO = "https://i.imghippo.com/files/vOE1993s.png";
+      LOGO_SRC = s.logo_url;
       document.documentElement.style.setProperty("--logo-url", "url('" + s.logo_url + "')");
       const fav = document.querySelector("link[rel='icon']"); if(fav) fav.href = s.logo_url;
-      document.querySelectorAll("img").forEach(im => { if((im.src||"").includes("imghippo") || im.closest(".logo,.lg-logo")) im.src = s.logo_url; });
-      const img = document.querySelector(".logo img"); if(img) img.src = s.logo_url;
+      document.querySelectorAll(".logo img, .lg-logo img, .gi-av img").forEach(im => {
+        im.referrerPolicy = "no-referrer";
+        im.src = s.logo_url;
+        im.onerror = function(){ this.onerror = null; this.src = DEFAULT_LOGO; };
+      });
     }
   }catch(_){}
 })();

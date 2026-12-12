@@ -6,13 +6,13 @@
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#070605" media="(prefers-color-scheme: dark)">
 <title>SHAKIB PREMIUM — Login &amp; Register</title>
-<link rel="icon" href="https://i.imghippo.com/files/PAQ2100Ml.png">
+<link rel="icon" href="https://i.imghippo.com/files/vOE1993s.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <style>
 :root{
   color-scheme:light dark;
-  --logo-url:url('https://i.imghippo.com/files/PAQ2100Ml.png');
+  --logo-url:url('https://i.imghippo.com/files/vOE1993s.png');
   --ease-ios:cubic-bezier(0.22,1,0.36,1);
   --ease-spring:cubic-bezier(0.34,1.56,0.64,1);
 
@@ -400,7 +400,7 @@ body{
 
 <div class="auth-box">
   <div class="brand">
-    <div class="brand-ic"><img src="https://i.imghippo.com/files/PAQ2100Ml.png" alt="SHAKIB PREMIUM"></div>
+    <div class="brand-ic"><img src="https://i.imghippo.com/files/vOE1993s.png" alt="SHAKIB PREMIUM" referrerpolicy="no-referrer"></div>
     <div>
       <div class="brand-title">SHAKIB PREMIUM</div>
       <div class="brand-sub">Royal Guild &amp; Bot Hub</div>
@@ -655,10 +655,14 @@ async function handleRegister(e){
       const bs = document.querySelector(".brand-sub"); if(bs) bs.innerText = s.app_tagline;
     }
     if(s.logo_url){
+      const DEFAULT_LOGO = "https://i.imghippo.com/files/vOE1993s.png";
       document.documentElement.style.setProperty("--logo-url", "url('" + s.logo_url + "')");
       const fav = document.querySelector("link[rel='icon']"); if(fav) fav.href = s.logo_url;
-      document.querySelectorAll("img").forEach(im => { if((im.src||"").includes("imghippo") || im.closest(".logo,.lg-logo")) im.src = s.logo_url; });
-      const img = document.querySelector(".brand-ic img"); if(img) img.src = s.logo_url;
+      document.querySelectorAll(".brand-ic img, .logo img, .lg-logo img").forEach(im => {
+        im.referrerPolicy = "no-referrer";
+        im.src = s.logo_url;
+        im.onerror = function(){ this.onerror = null; this.src = DEFAULT_LOGO; };
+      });
     }
     if(s.telegram_url){
       const tg = document.querySelector(".tg-btn"); if(tg) tg.href = s.telegram_url;

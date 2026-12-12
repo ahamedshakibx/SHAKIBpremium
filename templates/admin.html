@@ -6,13 +6,13 @@
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#070605" media="(prefers-color-scheme: dark)">
 <title>SHAKIB PREMIUM — Master Admin Panel</title>
-<link rel="icon" href="https://i.imghippo.com/files/PAQ2100Ml.png">
+<link rel="icon" href="https://i.imghippo.com/files/vOE1993s.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <style>
 :root{
   color-scheme:light dark;
-  --logo-url:url('https://i.imghippo.com/files/PAQ2100Ml.png');
+  --logo-url:url('https://i.imghippo.com/files/vOE1993s.png');
   --ease-ios:cubic-bezier(0.22,1,0.36,1);
   --ease-spring:cubic-bezier(0.34,1.56,0.64,1);
 
@@ -462,7 +462,7 @@ body{
 <div id="login-screen">
     <div class="login-card">
         <div class="lg-head">
-            <div class="lg-ic"><img src="https://i.imghippo.com/files/PAQ2100Ml.png" alt="SHAKIB PREMIUM"></div>
+            <div class="lg-ic"><img src="https://i.imghippo.com/files/vOE1993s.png" alt="SHAKIB PREMIUM" referrerpolicy="no-referrer"></div>
             <div><div class="lg-title">SHAKIB PREMIUM</div><div class="lg-sub">Master Control Access</div></div>
         </div>
         <form onsubmit="submitPw(event)">
@@ -480,7 +480,7 @@ body{
 <div class="shell">
     <div class="topbar">
         <div class="tb-left">
-            <div class="tb-ic"><img src="https://i.imghippo.com/files/PAQ2100Ml.png" alt="SHAKIB PREMIUM"></div>
+            <div class="tb-ic"><img src="https://i.imghippo.com/files/vOE1993s.png" alt="SHAKIB PREMIUM" referrerpolicy="no-referrer"></div>
             <div><div class="tb-name">SHAKIB PREMIUM ADMIN</div><div class="tb-sub">Master Royal Control Room</div></div>
         </div>
         <button class="btn btn-danger" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Exit</button>
@@ -575,7 +575,10 @@ body{
                 <div class="field">
                     <label>Logo Image URL (or Upload via ImgHippo)</label>
                     <div style="display:flex;gap:8px;align-items:center">
-                        <input id="set-logo-url" type="url" placeholder="https://i.imghippo.com/files/PAQ2100Ml.png" style="flex:1">
+                        <div id="set-logo-preview-wrap" style="width:40px;height:40px;border-radius:11px;border:1.5px solid var(--gold);overflow:hidden;background:var(--surface-solid);flex-shrink:0;display:grid;place-items:center">
+                            <img id="set-logo-preview" src="https://i.imghippo.com/files/vOE1993s.png" alt="Logo preview" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.style.display='none'">
+                        </div>
+                        <input id="set-logo-url" type="url" placeholder="https://i.imghippo.com/files/vOE1993s.png" style="flex:1" oninput="updateLogoPreview(this.value)">
                         <label class="btn btn-sm btn-gold" style="cursor:pointer;white-space:nowrap;margin:0"><i class="fa-solid fa-cloud-arrow-up"></i> Upload<input id="admin-logo-file" type="file" accept="image/*" style="display:none" onchange="uploadAdminLogo(this)"></label>
                     </div>
                 </div>
@@ -607,6 +610,26 @@ body{
                 <div class="field-row">
                     <div class="field"><label>Button Text</label><input id="set-popup-btn-text" type="text" placeholder="Join Telegram"></div>
                     <div class="field"><label>Button Link (Telegram / Social URL)</label><input id="set-popup-btn-url" type="url" placeholder="https://t.me/ur_shakib"></div>
+                </div>
+            </div>
+            <div style="padding:12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:14px">
+                <div style="font-size:11.5px;font-weight:800;color:var(--gold2);margin-bottom:10px"><i class="fa-solid fa-share-nodes" style="margin-right:6px"></i>Account Page — Official Social Media Links</div>
+                <div class="info" style="margin-bottom:12px"><i class="fa-solid fa-circle-info"></i><div>Leave any field empty to hide that icon on the user Account page. Only filled links are shown to users.</div></div>
+                <div class="field-row">
+                    <div class="field"><label><i class="fa-brands fa-telegram" style="margin-right:5px;color:#24A1DE"></i>Telegram</label><input id="set-soc-telegram" type="url" placeholder="https://t.me/your_channel"></div>
+                    <div class="field"><label><i class="fa-brands fa-youtube" style="margin-right:5px;color:#FF0000"></i>YouTube</label><input id="set-soc-youtube" type="url" placeholder="https://youtube.com/@your_channel"></div>
+                </div>
+                <div class="field-row">
+                    <div class="field"><label><i class="fa-brands fa-tiktok" style="margin-right:5px;color:#d6c5a6"></i>TikTok</label><input id="set-soc-tiktok" type="url" placeholder="https://tiktok.com/@your_handle"></div>
+                    <div class="field"><label><i class="fa-brands fa-facebook" style="margin-right:5px;color:#1877F2"></i>Facebook</label><input id="set-soc-facebook" type="url" placeholder="https://facebook.com/your_page"></div>
+                </div>
+                <div class="field-row">
+                    <div class="field"><label><i class="fa-brands fa-instagram" style="margin-right:5px;color:#E1306C"></i>Instagram</label><input id="set-soc-instagram" type="url" placeholder="https://instagram.com/your_handle"></div>
+                    <div class="field"><label><i class="fa-brands fa-whatsapp" style="margin-right:5px;color:#25D366"></i>WhatsApp</label><input id="set-soc-whatsapp" type="url" placeholder="https://wa.me/8801xxxxxxxxx"></div>
+                </div>
+                <div class="field-row">
+                    <div class="field"><label><i class="fa-brands fa-discord" style="margin-right:5px;color:#5865F2"></i>Discord</label><input id="set-soc-discord" type="url" placeholder="https://discord.gg/your_invite"></div>
+                    <div class="field"><label><i class="fa-brands fa-x-twitter" style="margin-right:5px;color:var(--dim)"></i>X (Twitter)</label><input id="set-soc-x" type="url" placeholder="https://x.com/your_handle"></div>
                 </div>
             </div>
             <button class="btn btn-gold" style="width:100%;justify-content:center" onclick="saveSiteSettings()"><i class="fa-solid fa-floppy-disk"></i> Save Site Settings</button>
@@ -725,6 +748,16 @@ async function loadSiteSettings(){
         setVal("set-max-bots", s.max_bots_per_launch ?? 32);
         setVal("set-ref-referrer", s.referral_referrer_credits ?? 4);
         setVal("set-ref-new", s.referral_new_user_credits ?? 4);
+        const soc = s.social_links || {};
+        setVal("set-soc-telegram", soc.telegram || "");
+        setVal("set-soc-youtube", soc.youtube || "");
+        setVal("set-soc-tiktok", soc.tiktok || "");
+        setVal("set-soc-facebook", soc.facebook || "");
+        setVal("set-soc-instagram", soc.instagram || "");
+        setVal("set-soc-whatsapp", soc.whatsapp || "");
+        setVal("set-soc-discord", soc.discord || "");
+        setVal("set-soc-x", soc.x || "");
+        updateLogoPreview(s.logo_url || "");
         const reg = document.getElementById("set-reg-enabled");
         if(reg && document.activeElement !== reg) reg.checked = s.registration_enabled !== false;
         const maint = document.getElementById("set-maint-mode");
@@ -771,7 +804,17 @@ async function saveSiteSettings(){
         popup_message: document.getElementById("set-popup-msg").value.trim(),
         popup_btn_text: document.getElementById("set-popup-btn-text").value.trim(),
         popup_btn_url: document.getElementById("set-popup-btn-url").value.trim(),
-        popup_duration_sec: parseInt(document.getElementById("set-popup-duration").value, 10) || 8
+        popup_duration_sec: parseInt(document.getElementById("set-popup-duration").value, 10) || 8,
+        social_links: {
+            telegram: document.getElementById("set-soc-telegram").value.trim(),
+            youtube: document.getElementById("set-soc-youtube").value.trim(),
+            tiktok: document.getElementById("set-soc-tiktok").value.trim(),
+            facebook: document.getElementById("set-soc-facebook").value.trim(),
+            instagram: document.getElementById("set-soc-instagram").value.trim(),
+            whatsapp: document.getElementById("set-soc-whatsapp").value.trim(),
+            discord: document.getElementById("set-soc-discord").value.trim(),
+            x: document.getElementById("set-soc-x").value.trim()
+        }
     };
     try{
         const r = await fetch("/api/admin/settings", {
@@ -1035,21 +1078,44 @@ async function togglePremium(username, enable){
         else toast(d.error || "Failed", "error");
     }catch(e){ toast("Network error", "error"); }
 }
+function updateLogoPreview(url){
+    const prev = document.getElementById("set-logo-preview");
+    if(!prev) return;
+    const clean = String(url || "").trim();
+    if(!clean){ prev.style.display = "none"; return; }
+    prev.style.display = "block";
+    prev.src = clean;
+}
+
 async function uploadAdminLogo(inp){
     if(!inp.files || !inp.files.length) return;
+    const file = inp.files[0];
+    const msg = document.getElementById("set-msg");
+    msg.className = "msg";
+
+    // Instant local preview so the admin sees the picked image immediately,
+    // even before the upload to ImgHippo finishes.
+    const localPreviewUrl = URL.createObjectURL(file);
+    updateLogoPreview(localPreviewUrl);
+
     const fd = new FormData();
-    fd.append("file", inp.files[0]);
+    fd.append("file", file);
     toast("Uploading logo to ImgHippo...");
     try{
         const r = await fetch("/api/admin/upload_image", {method:"POST", body:fd});
         const d = await r.json();
         if(d.ok && d.url){
             document.getElementById("set-logo-url").value = d.url;
-            toast("Logo uploaded! Click Save Site Settings to apply.");
+            updateLogoPreview(d.url);
+            URL.revokeObjectURL(localPreviewUrl);
+            await saveSiteSettings();
+            toast("Logo updated & saved live!");
         } else {
-            toast(d.error || "Upload failed", "error");
+            msg.className = "msg err";
+            msg.innerText = "❌ " + (d.error || "Logo upload failed");
+            toast(d.error || "Upload failed");
         }
-    }catch(e){ toast("Network error", "error"); }
+    }catch(e){ msg.className = "msg err"; msg.innerText = "❌ Network error while uploading logo"; toast("Network error"); }
     inp.value = "";
 }
 
