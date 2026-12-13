@@ -5865,7 +5865,7 @@ async def api_start_guild(request):
                 })
     _max_bots = max(4, min(200, int(load_settings().get("max_bots_per_launch", 32) or 32)))
     count = len(custom_accounts) if custom_accounts else max(1, min(_max_bots, int(body.get("count", 4))))
-    target_matches = max(0, min(50000, int(body.get("target_matches", 0) or 0)))
+    target_matches = max(0, min(5000, int(body.get("target_matches", 0) or 0)))
     bot_name_raw = str(body.get("bot_name") or "").strip()[:12]
     region = str(body.get("region", "BD")).upper()
     if not guild_id:
