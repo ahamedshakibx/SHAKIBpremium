@@ -6778,13 +6778,16 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         continue
 
                     _tgt_m = int(ts.get("target_matches") or 0)
-                    if _tgt_m > 0 and ts.get("bot_matches", {}).get(uid_str, 0) >= _tgt_m:
+                    _eff_tgt = _tgt_m if _tgt_m > 0 else (MAX_MATCHES_PER_BOT if MAX_MATCHES_PER_BOT > 0 else 0)
+                    if _eff_tgt > 0 and ts.get("bot_matches", {}).get(uid_str, 0) >= _eff_tgt:
                         if active == 0:
-                            ts["target_reached"] = True
-                            print_success(f"🏁 [COMPLETE] {uid_str} finished all {_tgt_m} target matches.")
+                            ts.setdefault("completed_bots", set()).add(uid_str)
+                            _expected_bots = len(ts.get("bot_matches") or {})
+                            if _expected_bots <= 1 or len(ts["completed_bots"]) >= _expected_bots:
+                                ts["target_reached"] = True
+                            print_success(f"🏁 [COMPLETE] {uid_str} finished all {_eff_tgt} target matches.")
                             try:
                                 bot_state.update_status(uid_str, "COMPLETED", 0)
-                                bot_state.toggle_pause(uid_str, True)
                             except Exception: pass
                             return "target_reached"
                         await asyncio.sleep(2.0)
@@ -7419,6 +7422,7 @@ async def account_loop_guest(uid, password, region_override=None, clan_override=
     if group_id:
         ts_init = _get_team_state(group_id)
         ts_init["target_reached"] = False
+        ts_init["completed_bots"] = set()
         if int(target_matches or 0) > 0:
             ts_init["target_matches"] = int(target_matches)
     while True:

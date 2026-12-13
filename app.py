@@ -3727,7 +3727,7 @@ DEFAULT_SITE_SETTINGS = {
     "signup_credits": 12,
     "telegram_url": "https://t.me/ur_shakib",
     "telegram_handle": "@Ahamed_Shakibx",
-    "logo_url": "https://i.imghippo.com/files/vOE1993s.png",
+    "logo_url": "/assets/logo.png",
     "registration_enabled": True,
     "maintenance_mode": False,
     "imghippo_api_key": "",
@@ -3765,6 +3765,8 @@ def load_settings() -> dict:
                     data.update(saved)
         except Exception:
             pass
+    if not str(data.get("logo_url") or "").strip() or "vOE1993s.png" in str(data.get("logo_url") or ""):
+        data["logo_url"] = "/assets/logo.png"
     return data
 
 def save_settings(settings: dict):
@@ -5464,36 +5466,99 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
 
 
 # ==================== WEB HANDLERS & ROUTING ====================
+def _get_base_url(request) -> str:
+    proto = request.headers.get("X-Forwarded-Proto", request.scheme or "https").split(",")[0].strip() or "https"
+    host = (request.headers.get("X-Forwarded-Host") or request.host or "").split(",")[0].strip()
+    if not host:
+        return ""
+    return f"{proto}://{host}"
+
+
+def _render_html_with_seo(request, template_filename: str, fallback_html: str):
+    import html as _html
+    path = os.path.join(TEMPLATES_DIR, template_filename)
+    if not os.path.exists(path):
+        return aiohttp.web.Response(text=fallback_html, content_type="text/html")
+    with open(path, "r", encoding="utf-8") as f:
+        content = f.read()
+
+    settings = load_settings()
+    site_name = str(settings.get("app_name") or "SHAKIB PREMIUM").strip()
+    base_url = _get_base_url(request)
+    req_path = request.path or "/"
+    page_url = f"{base_url}{req_path}" if base_url else req_path
+
+    logo_url = str(settings.get("logo_url") or "/assets/logo.png").strip()
+    if logo_url.startswith("http://") or logo_url.startswith("https://"):
+        og_image = logo_url
+    elif base_url:
+        og_image = f"{base_url}/og-image"
+    else:
+        og_image = "/assets/logo.png"
+
+    content = content.replace("__SITE_NAME__", _html.escape(site_name, quote=True))
+    content = content.replace("__CANONICAL_URL__", _html.escape(page_url, quote=True))
+    content = content.replace("__OG_URL__", _html.escape(page_url, quote=True))
+    content = content.replace("__OG_IMAGE__", _html.escape(og_image, quote=True))
+    if site_name and site_name != "SHAKIB PREMIUM":
+        content = content.replace("SHAKIB PREMIUM", _html.escape(site_name, quote=True))
+    return aiohttp.web.Response(text=content, content_type="text/html")
+
+
+async def serve_og_image(request):
+    import base64
+    settings = load_settings()
+    logo_url = str(settings.get("logo_url") or "/assets/logo.png").strip()
+    if logo_url.startswith("data:image/") and ";base64," in logo_url:
+        try:
+            header, b64_data = logo_url.split(";base64,", 1)
+            mime = header.replace("data:", "", 1).strip() or "image/png"
+            raw = base64.b64decode(b64_data)
+            return aiohttp.web.Response(
+                body=raw,
+                content_type=mime,
+                headers={"Cache-Control": "public, max-age=3600"},
+            )
+        except Exception:
+            pass
+    if logo_url.startswith("/assets/"):
+        rel = logo_url[len("/assets/"):].lstrip("/")
+        candidate = os.path.normpath(os.path.join(ASSETS_DIR, rel))
+        if candidate.startswith(os.path.normpath(ASSETS_DIR)) and os.path.isfile(candidate):
+            return aiohttp.web.FileResponse(candidate, headers={"Cache-Control": "public, max-age=3600"})
+    if logo_url.startswith("http://") or logo_url.startswith("https://"):
+        raise aiohttp.web.HTTPFound(location=logo_url)
+    default_logo = os.path.join(ASSETS_DIR, "logo.png")
+    if os.path.isfile(default_logo):
+        return aiohttp.web.FileResponse(default_logo, headers={"Cache-Control": "public, max-age=3600"})
+    return aiohttp.web.Response(status=404, text="Logo not found")
+
+
+async def serve_robots_txt(request):
+    base_url = _get_base_url(request)
+    lines = [
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /admin-panel",
+        "Disallow: /api/",
+    ]
+    return aiohttp.web.Response(text="\n".join(lines) + "\n", content_type="text/plain")
+
+
 async def serve_index(request):
-    path = os.path.join(TEMPLATES_DIR, "index.html")
-    if os.path.exists(path):
-        with open(path, "r", encoding="utf-8") as f:
-            return aiohttp.web.Response(text=f.read(), content_type="text/html")
-    return aiohttp.web.Response(text="<h1>RG CONTROL CENTER</h1><p>index.html not found</p>", content_type="text/html")
+    return _render_html_with_seo(request, "index.html", "<h1>RG CONTROL CENTER</h1><p>index.html not found</p>")
 
 
 async def serve_dashboard(request):
-    path = os.path.join(TEMPLATES_DIR, "dashboard.html")
-    if os.path.exists(path):
-        with open(path, "r", encoding="utf-8") as f:
-            return aiohttp.web.Response(text=f.read(), content_type="text/html")
-    return aiohttp.web.Response(text="<h1>REX GLORY PRO DASHBOARD</h1><p>dashboard.html not found</p>", content_type="text/html")
+    return _render_html_with_seo(request, "dashboard.html", "<h1>REX GLORY PRO DASHBOARD</h1><p>dashboard.html not found</p>")
 
 
 async def serve_login(request):
-    path = os.path.join(TEMPLATES_DIR, "login.html")
-    if os.path.exists(path):
-        with open(path, "r", encoding="utf-8") as f:
-            return aiohttp.web.Response(text=f.read(), content_type="text/html")
-    return aiohttp.web.Response(text="<h1>REX GLORY PRO LOGIN</h1><p>login.html not found</p>", content_type="text/html")
+    return _render_html_with_seo(request, "login.html", "<h1>REX GLORY PRO LOGIN</h1><p>login.html not found</p>")
 
 
 async def serve_admin(request):
-    path = os.path.join(TEMPLATES_DIR, "admin.html")
-    if os.path.exists(path):
-        with open(path, "r", encoding="utf-8") as f:
-            return aiohttp.web.Response(text=f.read(), content_type="text/html")
-    return aiohttp.web.Response(text="<h1>REX GLORY PRO ADMIN</h1><p>admin.html not found</p>", content_type="text/html")
+    return _render_html_with_seo(request, "admin.html", "<h1>REX GLORY PRO ADMIN</h1><p>admin.html not found</p>")
 
 
 async def api_ping(request):
@@ -5997,13 +6062,48 @@ async def api_teams(request):
         _eff_group_glory = group_member_glory if group_member_glory > 0 else (max(0, cur_w - init_w) if cur_w > init_w else total_exp_gained)
         t_copy["group_glory"] = _eff_group_glory
         t_copy["group_glory_gained"] = group_member_gained if group_member_glory > 0 else _eff_group_glory
-        _tgt_m = int(t.get("target_matches") or br_engine._get_team_state(str(t.get("group_id") or cid)).get("target_matches") or 0)
-        _ts_ref = br_engine._get_team_state(str(t.get("group_id") or cid))
-        _all_done = bool(
-            _ts_ref.get("target_reached")
-            or (_tgt_m > 0 and bots_live and active_matches == 0 and matches_played >= _tgt_m)
-            or (bots_live and active_matches == 0 and all(b["status"] == "COMPLETED" for b in bots_live))
+        _gid_key = str(t.get("group_id") or cid)
+        _tgt_m = int(t.get("target_matches") or br_engine._get_team_state(_gid_key).get("target_matches") or 0)
+        _eff_tgt = _tgt_m if _tgt_m > 0 else (br_engine.MAX_MATCHES_PER_BOT if getattr(br_engine, "MAX_MATCHES_PER_BOT", 0) > 0 else 0)
+        _ts_ref = br_engine._get_team_state(_gid_key)
+        _all_bots_done = bool(
+            bots_live and active_matches == 0 and (
+                all(b["status"] == "COMPLETED" for b in bots_live)
+                or (_eff_tgt > 0 and all(b["matches_played"] >= _eff_tgt for b in bots_live))
+            )
         )
+        _all_done = bool(
+            t.get("completed")
+            or (_ts_ref.get("target_reached") and active_matches == 0 and _all_bots_done)
+            or _all_bots_done
+        )
+        if _all_done and not t.get("completed"):
+            try:
+                _tf_path = os.path.join(TEAMS_DIR, f"group_{_gid_key}.json")
+                if os.path.exists(_tf_path):
+                    with open(_tf_path, "r", encoding="utf-8") as _tf:
+                        _td = json.load(_tf)
+                    if not _td.get("completed"):
+                        _td["completed"] = True
+                        _td["completed_at"] = now
+                        with open(_tf_path, "w", encoding="utf-8") as _tf:
+                            json.dump(_td, _tf, indent=2)
+                _owner = str(t.get("owner_username") or "")
+                if _owner:
+                    _u_all = load_users()
+                    if _owner in _u_all:
+                        _changed = False
+                        for _g in (_u_all[_owner].get("guilds") or []):
+                            _glid = str(_g.get("launch_id") or "")
+                            if (_glid and _gid_key.startswith(_glid)) or str(_g.get("clan_id") or _g.get("guild_id") or "") == cid:
+                                if not _g.get("completed"):
+                                    _g["completed"] = True
+                                    _g["completed_at"] = now
+                                    _changed = True
+                        if _changed:
+                            save_users(_u_all)
+            except Exception:
+                pass
         t_copy["target_matches"] = _tgt_m
         t_copy["completed"] = _all_done
         t_copy["bots_live"] = bots_live
@@ -6147,7 +6247,14 @@ async def api_history(request):
     all_teams = load_all_team_files()
     for g in guilds:
         gid = str(g.get("clan_id") or g.get("guild_id", ""))
-        g["current_bots"] = sum(len(t["accounts"]) for t in all_teams if str(t["clan_id"]) == gid)
+        lid = str(g.get("launch_id") or "")
+        matched_teams = [
+            t for t in all_teams
+            if (lid and str(t.get("group_id") or "").startswith(lid)) or str(t.get("clan_id") or "") == gid
+        ]
+        g["current_bots"] = sum(len(t.get("accounts", [])) for t in matched_teams)
+        if matched_teams and all(bool(t.get("completed")) for t in matched_teams):
+            g["completed"] = True
     return aiohttp.web.json_response({"ok": True, "history": guilds})
 
 
@@ -6504,10 +6611,19 @@ async def api_admin_stats(request):
         return aiohttp.web.json_response({"ok": False, "error": "Unauthorized"})
     users = load_users()
     coupons = load_coupons()
+    total_spent = sum(
+        max(
+            int(u.get("total_spent", 0) or 0),
+            sum(int(g.get("count", 0) or 0) for g in (u.get("guilds") or []) if isinstance(g, dict)),
+        )
+        for u in users.values()
+        if isinstance(u, dict)
+    )
     return aiohttp.web.json_response({
         "ok": True,
         "total_users": len(users),
         "total_credits": sum(int(u.get("credits", 0)) for u in users.values()),
+        "total_spent": total_spent,
         "total_coupons": len(coupons),
         "total_coupon_credits": sum(int(c.get("credits", 0)) for c in coupons.values()),
         "total_glory": _load_glory(),
@@ -6544,18 +6660,14 @@ async def api_upload_avatar(request):
     s = _current_user(request)
     if not s:
         return aiohttp.web.json_response({"ok": False, "error": "Not logged in"})
-    settings = load_settings()
-    api_key = str(settings.get("imghippo_api_key", "")).strip()
-    if not api_key:
-        return aiohttp.web.json_response({"ok": False, "error": "ImgHippo API key is not configured by Admin yet."})
     try:
+        import base64
         reader = await request.multipart()
         field = await reader.next()
         if not field or field.name != "file":
             return aiohttp.web.json_response({"ok": False, "error": "No image file provided"})
-        filename = field.filename or "avatar.png"
-        content_type = field.headers.get("Content-Type", "image/png")
-        if content_type and not content_type.lower().startswith("image/"):
+        content_type = (field.headers.get("Content-Type", "image/png") or "image/png").split(";")[0].strip().lower()
+        if not content_type.startswith("image/"):
             return aiohttp.web.json_response({"ok": False, "error": "Only image files are allowed"})
         chunks = []
         total_size = 0
@@ -6564,41 +6676,15 @@ async def api_upload_avatar(request):
             if not chunk:
                 break
             total_size += len(chunk)
-            if total_size > 5 * 1024 * 1024:
-                return aiohttp.web.json_response({"ok": False, "error": "Image too large (max 5MB)"})
+            if total_size > 2 * 1024 * 1024:
+                return aiohttp.web.json_response({"ok": False, "error": "Image too large (max 2MB)"})
             chunks.append(chunk)
         img_bytes = b"".join(chunks)
         if not img_bytes:
             return aiohttp.web.json_response({"ok": False, "error": "Empty file"})
 
-        loop = asyncio.get_running_loop()
-        def _do_upload():
-            import requests as _req
-            return _req.post(
-                "https://api.imghippo.com/v1/upload",
-                headers={"X-API-Key": api_key},
-                files={"file": (filename, img_bytes, content_type)},
-                data={"title": f"avatar_{s['username']}"},
-                timeout=25,
-            )
-        resp = await loop.run_in_executor(None, _do_upload)
-        if resp.status_code >= 400:
-            return aiohttp.web.json_response({"ok": False, "error": f"ImgHippo upload failed (HTTP {resp.status_code})"})
-        rj = resp.json()
-        data = rj.get("data") or {}
-        img_obj = data.get("image") if isinstance(data.get("image"), dict) else {}
-        avatar_url = str(
-            data.get("direct_url")
-            or img_obj.get("url")
-            or data.get("url")
-            or data.get("view_url")
-            or rj.get("url")
-            or ""
-        ).strip()
-        if avatar_url.startswith("http://"):
-            avatar_url = "https://" + avatar_url[7:]
-        if not avatar_url:
-            return aiohttp.web.json_response({"ok": False, "error": rj.get("message") or "ImgHippo did not return an image URL"})
+        b64 = base64.b64encode(img_bytes).decode("ascii")
+        avatar_url = f"data:{content_type};base64,{b64}"
         users = load_users()
         if s["username"] in users:
             users[s["username"]]["avatar_url"] = avatar_url
@@ -6634,6 +6720,19 @@ async def api_team_restart(request):
             ts = br_engine._get_team_state(gid)
             ts["bot_matches"] = {}
             ts["target_reached"] = False
+            ts["completed_bots"] = set()
+            try:
+                _tf_path = os.path.join(TEAMS_DIR, f"group_{gid}.json")
+                if os.path.exists(_tf_path):
+                    with open(_tf_path, "r", encoding="utf-8") as _tf:
+                        _td = json.load(_tf)
+                    if _td.get("completed"):
+                        _td["completed"] = False
+                        _td.pop("completed_at", None)
+                        with open(_tf_path, "w", encoding="utf-8") as _tf:
+                            json.dump(_td, _tf, indent=2)
+            except Exception:
+                pass
             if tgt > 0:
                 ts["target_matches"] = tgt
             for a in t.get("accounts", []):
@@ -6681,18 +6780,15 @@ async def api_admin_upload_image(request):
     s = _current_user(request)
     if not s or not s.get("is_admin"):
         return aiohttp.web.json_response({"ok": False, "error": "Unauthorized"})
-    settings = load_settings()
-    api_key = str(settings.get("imghippo_api_key", "")).strip()
-    if not api_key:
-        return aiohttp.web.json_response({"ok": False, "error": "Save your ImgHippo API key in Site Settings first."})
     try:
+        import base64
         reader = await request.multipart()
         field = await reader.next()
         if not field or field.name != "file":
             return aiohttp.web.json_response({"ok": False, "error": "No image file provided"})
         filename = field.filename or "logo.png"
-        content_type = field.headers.get("Content-Type", "image/png")
-        if content_type and not content_type.lower().startswith("image/"):
+        content_type = (field.headers.get("Content-Type", "image/png") or "image/png").split(";")[0].strip().lower()
+        if not content_type.startswith("image/"):
             return aiohttp.web.json_response({"ok": False, "error": "Only image files are allowed"})
         chunks = []
         total_size = 0
@@ -6707,27 +6803,18 @@ async def api_admin_upload_image(request):
         img_bytes = b"".join(chunks)
         if not img_bytes:
             return aiohttp.web.json_response({"ok": False, "error": "Empty file"})
-        loop = asyncio.get_running_loop()
-        def _do_up():
-            import requests as _req
-            return _req.post(
-                "https://api.imghippo.com/v1/upload",
-                headers={"X-API-Key": api_key},
-                files={"file": (filename, img_bytes, content_type)},
-                data={"title": "site_logo"},
-                timeout=25,
-            )
-        resp = await loop.run_in_executor(None, _do_up)
-        if resp.status_code >= 400:
-            return aiohttp.web.json_response({"ok": False, "error": f"ImgHippo upload failed (HTTP {resp.status_code})"})
-        rj = resp.json()
-        data = rj.get("data") or {}
-        img_obj = data.get("image") if isinstance(data.get("image"), dict) else {}
-        url = str(data.get("direct_url") or img_obj.get("url") or data.get("url") or data.get("view_url") or "").strip()
-        if url.startswith("http://"):
-            url = "https://" + url[7:]
-        if not url:
-            return aiohttp.web.json_response({"ok": False, "error": "ImgHippo did not return a URL"})
+        if total_size <= 2 * 1024 * 1024:
+            b64 = base64.b64encode(img_bytes).decode("ascii")
+            url = f"data:{content_type};base64,{b64}"
+        else:
+            ext = os.path.splitext(filename)[1].lower()
+            if ext not in (".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"):
+                ext = ".png"
+            out_name = f"site_logo{ext}"
+            os.makedirs(ASSETS_DIR, exist_ok=True)
+            with open(os.path.join(ASSETS_DIR, out_name), "wb") as f:
+                f.write(img_bytes)
+            url = f"/assets/{out_name}"
         return aiohttp.web.json_response({"ok": True, "url": url})
     except Exception as e:
         return aiohttp.web.json_response({"ok": False, "error": str(e)})
@@ -6753,7 +6840,8 @@ async def api_admin_save_settings(request):
     if "telegram_handle" in body and str(body["telegram_handle"]).strip():
         cur["telegram_handle"] = str(body["telegram_handle"]).strip()[:60]
     if "logo_url" in body and str(body["logo_url"]).strip():
-        cur["logo_url"] = str(body["logo_url"]).strip()[:300]
+        _lu = str(body["logo_url"]).strip()
+        cur["logo_url"] = _lu[:3000000] if _lu.startswith("data:image/") else _lu[:500]
     if "registration_enabled" in body:
         cur["registration_enabled"] = bool(body["registration_enabled"])
     if "maintenance_mode" in body:
@@ -6825,6 +6913,8 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_get("/index", serve_index)
     app.router.add_get("/admin-panel", serve_admin)
     app.router.add_get("/admin-panel/", serve_admin)
+    app.router.add_get("/og-image", serve_og_image)
+    app.router.add_get("/robots.txt", serve_robots_txt)
 
     # Static assets
     if os.path.exists(ASSETS_DIR):
