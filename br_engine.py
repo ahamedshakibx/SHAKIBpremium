@@ -3216,7 +3216,7 @@ TOKEN_CACHE_TTL = 14400
 START_MATCH_INTERVAL    = 0.05
 NEW_MATCH_DELAY         = 0.05     # LW FLOW style: 6s offline -> reload token -> next match
 MAX_CONCURRENT_MATCHES  = int(os.environ.get('MAX_CONCURRENT_MATCHES', '0'))   # 0 = unlimited (10k glory engine)
-MAX_MATCHES_PER_BOT     = int(os.environ.get('MAX_MATCHES_PER_BOT', '2000'))
+MAX_MATCHES_PER_BOT     = int(os.environ.get('MAX_MATCHES_PER_BOT', '0'))   # 0 = unlimited long-run (50k-100k+ glory)
 MAX_MATCH_DURATION      = int(os.environ.get('MAX_MATCH_DURATION', '1500'))   # 25m max safety cap per UDP match
 MATCH_IDLE_TIMEOUT      = 20.0  # keep UDP alive until match completes & server awards EXP/Glory
 EXP_REFRESH_INTERVAL    = 30.0
