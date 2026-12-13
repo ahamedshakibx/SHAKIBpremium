@@ -5,14 +5,38 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#070605" media="(prefers-color-scheme: dark)">
-<title>SHAKIB PREMIUM • Live Indexer &amp; Control Center</title>
-<link rel="icon" href="https://i.imghippo.com/files/vOE1993s.png">
+<title>SHAKIB PREMIUM — Live Indexer &amp; Control Center</title>
+<meta name="description" content="Live squad indexer and real-time bot telemetry center for SHAKIB PREMIUM. Monitor active accounts, match progress, and server status.">
+<meta name="keywords" content="SHAKIB PREMIUM, Live Indexer, Control Center, Bot Telemetry, Squad Monitor">
+<meta name="author" content="SHAKIB PREMIUM">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="__CANONICAL_URL__">
+<!-- Open Graph / Facebook / Messenger / WhatsApp -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="__SITE_NAME__">
+<meta property="og:title" content="SHAKIB PREMIUM — Live Indexer &amp; Control Center">
+<meta property="og:description" content="Real-time squad indexer and live match telemetry control center powered by SHAKIB PREMIUM.">
+<meta property="og:url" content="__OG_URL__">
+<meta property="og:image" content="__OG_IMAGE__">
+<meta property="og:image:secure_url" content="__OG_IMAGE__">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1254">
+<meta property="og:image:height" content="1254">
+<meta property="og:image:alt" content="__SITE_NAME__ Logo">
+<meta property="og:locale" content="en_US">
+<!-- Twitter / X Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SHAKIB PREMIUM — Live Indexer &amp; Control Center">
+<meta name="twitter:description" content="Real-time squad indexer and live match telemetry control center powered by SHAKIB PREMIUM.">
+<meta name="twitter:image" content="__OG_IMAGE__">
+<meta name="twitter:image:alt" content="__SITE_NAME__ Logo">
+<link rel="icon" href="/assets/logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <style>
 :root{
   color-scheme:light dark;
-  --logo-url:url('https://i.imghippo.com/files/vOE1993s.png');
+  --logo-url:url('/assets/logo.png');
   --ease-ios:cubic-bezier(0.22,1,0.36,1);
   --ease-spring:cubic-bezier(0.34,1.56,0.64,1);
 
@@ -473,7 +497,7 @@ body{
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <div class="logo"><img src="https://i.imghippo.com/files/vOE1993s.png" alt="SHAKIB PREMIUM" referrerpolicy="no-referrer"></div>
+      <div class="logo"><img src="/assets/logo.png" alt="SHAKIB PREMIUM" referrerpolicy="no-referrer"></div>
       <div>
         <div class="brand-row"><h1>SHAKIB PREMIUM <span>GLORY INDEXER</span></h1><span class="live-pill"><i></i>LIVE</span></div>
         <p>Live clan telemetry, weekly glory growth chart &amp; bot match indexer</p>
@@ -550,7 +574,7 @@ body{
 
 <script>
 const $ = id => document.getElementById(id);
-let LOGO_SRC = "https://i.imghippo.com/files/vOE1993s.png";
+let LOGO_SRC = "/assets/logo.png";
 let allAccounts = [], allTeams = [], clanMap = {}, allPaused = false, activeFilter = "all", clientHistoryFallback = [];
 
 /* Mini Logo Cursor Controller */
@@ -809,7 +833,7 @@ $("account-form").onsubmit = async e => {
       if(h1) h1.innerHTML = esc(s.app_name) + ' <span>GLORY INDEXER</span>';
     }
     if(s.logo_url){
-      const DEFAULT_LOGO = "https://i.imghippo.com/files/vOE1993s.png";
+      const DEFAULT_LOGO = "/assets/logo.png";
       LOGO_SRC = s.logo_url;
       document.documentElement.style.setProperty("--logo-url", "url('" + s.logo_url + "')");
       const fav = document.querySelector("link[rel='icon']"); if(fav) fav.href = s.logo_url;

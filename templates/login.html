@@ -5,14 +5,38 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#070605" media="(prefers-color-scheme: dark)">
-<title>SHAKIB PREMIUM — Login &amp; Register</title>
-<link rel="icon" href="https://i.imghippo.com/files/vOE1993s.png">
+<title>SHAKIB PREMIUM — Royal Squad Hub | Login &amp; Register</title>
+<meta name="description" content="SHAKIB PREMIUM Royal Squad Hub — Automated Free Fire Guild Glory &amp; BR Squad control panel. Sign in or register to launch squads, manage credits, and track live match progress.">
+<meta name="keywords" content="SHAKIB PREMIUM, Royal Squad Hub, Guild Glory, Free Fire Squad Bot, BR Automation, Glory Panel">
+<meta name="author" content="SHAKIB PREMIUM">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="__CANONICAL_URL__">
+<!-- Open Graph / Facebook / Messenger / WhatsApp -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="__SITE_NAME__">
+<meta property="og:title" content="SHAKIB PREMIUM — Royal Squad Hub">
+<meta property="og:description" content="Automated Free Fire Guild Glory &amp; BR Squad Control Hub. Launch squads, monitor live match stats, and manage your royal dashboard.">
+<meta property="og:url" content="__OG_URL__">
+<meta property="og:image" content="__OG_IMAGE__">
+<meta property="og:image:secure_url" content="__OG_IMAGE__">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1254">
+<meta property="og:image:height" content="1254">
+<meta property="og:image:alt" content="__SITE_NAME__ Logo">
+<meta property="og:locale" content="en_US">
+<!-- Twitter / X Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SHAKIB PREMIUM — Royal Squad Hub">
+<meta name="twitter:description" content="Automated Free Fire Guild Glory &amp; BR Squad Control Hub. Launch squads, monitor live match stats, and manage your royal dashboard.">
+<meta name="twitter:image" content="__OG_IMAGE__">
+<meta name="twitter:image:alt" content="__SITE_NAME__ Logo">
+<link rel="icon" href="/assets/logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <style>
 :root{
   color-scheme:light dark;
-  --logo-url:url('https://i.imghippo.com/files/vOE1993s.png');
+  --logo-url:url('/assets/logo.png');
   --ease-ios:cubic-bezier(0.22,1,0.36,1);
   --ease-spring:cubic-bezier(0.34,1.56,0.64,1);
 
@@ -400,7 +424,7 @@ body{
 
 <div class="auth-box">
   <div class="brand">
-    <div class="brand-ic"><img src="https://i.imghippo.com/files/vOE1993s.png" alt="SHAKIB PREMIUM" referrerpolicy="no-referrer"></div>
+    <div class="brand-ic"><img src="/assets/logo.png" alt="SHAKIB PREMIUM" referrerpolicy="no-referrer"></div>
     <div>
       <div class="brand-title">SHAKIB PREMIUM</div>
       <div class="brand-sub">Royal Guild &amp; Bot Hub</div>
@@ -655,7 +679,7 @@ async function handleRegister(e){
       const bs = document.querySelector(".brand-sub"); if(bs) bs.innerText = s.app_tagline;
     }
     if(s.logo_url){
-      const DEFAULT_LOGO = "https://i.imghippo.com/files/vOE1993s.png";
+      const DEFAULT_LOGO = "/assets/logo.png";
       document.documentElement.style.setProperty("--logo-url", "url('" + s.logo_url + "')");
       const fav = document.querySelector("link[rel='icon']"); if(fav) fav.href = s.logo_url;
       document.querySelectorAll(".brand-ic img, .logo img, .lg-logo img").forEach(im => {
