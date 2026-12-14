@@ -3213,16 +3213,16 @@ GLORY_FILE = os.path.join(CURRENT_DIR, "glory.json")
 TEAMS_DIR = os.path.join(CURRENT_DIR, "teams")
 TOKEN_CACHE_TTL = 14400
 
-START_MATCH_INTERVAL    = 0.05
-NEW_MATCH_DELAY         = 0.05     # LW FLOW style: 6s offline -> reload token -> next match
+START_MATCH_INTERVAL    = 0.02
+NEW_MATCH_DELAY         = 0.02     # LW FLOW style: 6s offline -> reload token -> next match
 MAX_CONCURRENT_MATCHES  = int(os.environ.get('MAX_CONCURRENT_MATCHES', '0'))   # 0 = unlimited (10k glory engine)
-MAX_MATCHES_PER_BOT     = int(os.environ.get('MAX_MATCHES_PER_BOT', '2000'))
+MAX_MATCHES_PER_BOT     = int(os.environ.get('MAX_MATCHES_PER_BOT', '0'))
 MAX_MATCH_DURATION      = int(os.environ.get('MAX_MATCH_DURATION', '1500'))   # 25m max safety cap per UDP match
 MATCH_IDLE_TIMEOUT      = 20.0  # keep UDP alive until match completes & server awards EXP/Glory
 EXP_REFRESH_INTERVAL    = 30.0
-EXP_REFRESH_AFTER_MATCH_DELAY = 1.5
+EXP_REFRESH_AFTER_MATCH_DELAY = 2.0
 MAX_CONSECUTIVE_PARSE_FAILURES = 5
-NON_MATCH_RECONNECT_DELAY      = 0.25
+NON_MATCH_RECONNECT_DELAY      = 0.10
 
 #  Only Battle Royale
 BR_MODE_ID             = 1
@@ -3276,14 +3276,14 @@ CLAN_ID                 = ""         #  menu se clan UID
 CLAN_STATE_FILE         = "clan_state.json"
 AUTO_JOIN_CLAN          = False
 TEAM_PEER_WAIT_TIMEOUT  = 12.0
-TEAM_CREATE_WAIT        = 0.35
-TEAM_INVITE_CYCLE_WAIT  = 0.4
+TEAM_CREATE_WAIT        = 0.15
+TEAM_INVITE_CYCLE_WAIT  = 0.2
 TEAM_INVITE_MAX_TIME    = 45.0
 TEAM_HEARTBEAT_INTERVAL = 1.5
 TEAM_IDLE_ITERS_TEAM    = 340
-TEAM_MEMBER_START_DELAY = 0.9
-TEAM_FINAL_WAIT         = 0.35
-TEAM_READY_DELAY = 0.3
+TEAM_MEMBER_START_DELAY = 0.35
+TEAM_FINAL_WAIT         = 0.15
+TEAM_READY_DELAY = 0.15
 _accept_friend_request = True
 DEBUG_TEAM_PACKETS      = False      #  debug kam
 
@@ -3734,13 +3734,13 @@ def optimize_tcp_socket(sock):
 
 def optimize_udp_socket(sock):
     try:
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 131072)
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 131072)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 524288)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 524288)
     except Exception: pass
 
 # =========================== HTTP CLIENT ===========================
 client = httpx.AsyncClient(verify=False, timeout=10.0,
-    limits=httpx.Limits(max_connections=100, max_keepalive_connections=50))
+    limits=httpx.Limits(max_connections=500, max_keepalive_connections=150))
 headers = {
     'User-Agent': 'UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)',
     'Accept': '*/*',
@@ -6338,19 +6338,23 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
     _search_started_at = {"t": None}
     session_loaded_at = time.time()
 
+    _last_post_refresh = {"t": 0.0}
     async def trigger_post_match_refresh():
         try:
-            for wait_s in (3.0, 7.0, 12.0):
-                await asyncio.sleep(wait_s)
-                cd = bot_state.account_credentials.get(uid_str)
-                if cd:
-                    await refresh_account_profile(cd)
-                cb = getattr(bot_state, "on_match_complete_cb", None)
-                if cb:
-                    try:
-                        await cb(uid_str)
-                    except Exception:
-                        pass
+            now_r = time.time()
+            if (now_r - _last_post_refresh["t"]) < 8.0:
+                return
+            _last_post_refresh["t"] = now_r
+            await asyncio.sleep(EXP_REFRESH_AFTER_MATCH_DELAY)
+            cd = bot_state.account_credentials.get(uid_str)
+            if cd:
+                await refresh_account_profile(cd)
+            cb = getattr(bot_state, "on_match_complete_cb", None)
+            if cb:
+                try:
+                    await cb(uid_str)
+                except Exception:
+                    pass
         except Exception: pass
 
     # =========== LEADER: create  invite-loop  ready  start (with auto-recovery, 4/4 full squad) ===========
@@ -6492,11 +6496,14 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                     try:
                         inv = invite_player_in_team(tuid, current_key, current_iv, region=account_region)
                         if _writer_ref["w"] and not _writer_ref["w"].is_closing():
-                            _writer_ref["w"].write(inv); await _writer_ref["w"].drain()
+                            _writer_ref["w"].write(inv)
                             sent_any = True
                     except Exception as e:
                         if DEBUG_TEAM_PACKETS: print_warning(f"[SQUAD] invite err: {e}")
-                    await asyncio.sleep(0.2)
+                    await asyncio.sleep(0.05)
+                if sent_any and _writer_ref["w"] and not _writer_ref["w"].is_closing():
+                    try: await _writer_ref["w"].drain()
+                    except Exception: pass
                 if cycle == 1 or cycle % 3 == 0 or sent_any:
                     print_info(f"📨 [SQUAD] Waiting 4/4 · joined={cnt} confirmed={conf}/{TEAM_SIZE} (cycle #{cycle})")
                 try: await asyncio.wait_for(heartbeat_stop.wait(), timeout=TEAM_INVITE_CYCLE_WAIT)
@@ -6537,7 +6544,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         if incomplete_since is None:
                             incomplete_since = time.time()
                             print_info(f"⏳ [SQUAD] Holding match start — waiting 4/4 (joined={_tcnt}, confirmed={_conf}/{TEAM_SIZE})")
-                        elif (time.time() - incomplete_since) >= 12.0:
+                        elif (time.time() - incomplete_since) >= 6.0:
                             await _trigger_squad_restart(
                                 ts,
                                 f"Member dropped/incomplete (joined={_tcnt}, confirmed={_conf}/{TEAM_SIZE}) -> rebuild team"
@@ -6554,7 +6561,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                             _writer_ref["w"].write(rdy); await _writer_ref["w"].drain()
                     except Exception as e:
                         if DEBUG_TEAM_PACKETS: print_warning(f"[SQUAD] ready err: {e}")
-                    await asyncio.sleep(0.35)
+                    await asyncio.sleep(0.15)
                     # Final hard re-check right before start_match_team — abort if not 4/4
                     if not await _team_is_full(ts=ts):
                         continue
@@ -6579,7 +6586,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         except Exception: pass
                 except Exception as e:
                     if DEBUG_TEAM_PACKETS: print_warning(f"[SQUAD] start err: {e}")
-                try: await asyncio.wait_for(asyncio.sleep(5.0), timeout=5.5)
+                try: await asyncio.wait_for(asyncio.sleep(1.5), timeout=2.0)
                 except asyncio.TimeoutError: pass
         except asyncio.CancelledError: raise
         except Exception as e:
@@ -6623,7 +6630,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         except Exception as e:
                             if DEBUG_TEAM_PACKETS: print_warning(f"[SQUAD] member ready err: {e}")
                 except Exception: pass
-                try: await asyncio.wait_for(asyncio.sleep(5.0), timeout=5.5)
+                try: await asyncio.wait_for(asyncio.sleep(1.5), timeout=2.0)
                 except asyncio.TimeoutError: pass
         except asyncio.CancelledError: raise
         except Exception: pass
