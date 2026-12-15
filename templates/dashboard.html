@@ -824,6 +824,94 @@ body{
 .yts-card{height:190px;border-radius:22px}
 @media (max-width:640px){.yts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+
+/* FF INFO Topbar Pill, Home Promo & Page */
+.ffinfo-pill{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 11px;
+  border-radius:999px;background:linear-gradient(135deg,rgba(248,198,78,.16),rgba(216,138,32,.08));
+  border:1px solid rgba(248,198,78,.38);color:var(--gold2);
+  font:800 11.5px 'Plus Jakarta Sans',sans-serif;letter-spacing:.3px;
+  box-shadow:var(--shadow-sm);cursor:pointer;
+  transition:transform .2s var(--ease-spring),border-color .2s,box-shadow .2s,background .2s;
+}
+.ffinfo-pill:hover{transform:translateY(-1px);border-color:var(--gold);box-shadow:0 4px 14px rgba(248,198,78,.22)}
+.ffinfo-pill:active{transform:scale(.96)}
+.ffinfo-pill.active{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#14110b;border-color:var(--gold2)}
+.ffinfo-pill.active .new-badge{background:#14110b;color:var(--gold2)}
+.new-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:2px 5px;border-radius:999px;font:900 8.5px 'JetBrains Mono',monospace;
+  background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;letter-spacing:.4px;
+  line-height:1;
+}
+@media (max-width:520px){
+  .ffinfo-pill{padding:6px 9px;font-size:10.5px;gap:4px}
+  .ffinfo-pill .new-badge{display:none}
+  .tb-right{gap:6px}
+}
+.ffinfo-promo{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 15px;margin-bottom:14px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(248,198,78,.12),rgba(18,22,33,.85));
+  border:1px solid rgba(248,198,78,.28);
+  cursor:pointer;transition:transform .2s var(--ease-spring),border-color .2s,box-shadow .2s;
+}
+.ffinfo-promo:hover{transform:translateY(-1px);border-color:var(--gold);box-shadow:0 6px 20px rgba(248,198,78,.14)}
+.ffinfo-promo-left{display:flex;align-items:center;gap:11px;min-width:0}
+.ffinfo-promo-ic{
+  width:36px;height:36px;border-radius:11px;flex-shrink:0;
+  background:rgba(248,198,78,.16);border:1px solid rgba(248,198,78,.34);
+  display:grid;place-items:center;color:var(--gold2);font-size:15px;
+}
+.ffinfo-promo-title{font-size:13px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ffinfo-promo-sub{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ffinfo-promo-cta{
+  flex-shrink:0;padding:6px 11px;border-radius:10px;
+  background:rgba(248,198,78,.15);border:1px solid rgba(248,198,78,.32);
+  color:var(--gold2);font:800 11px 'Plus Jakarta Sans',sans-serif;display:inline-flex;align-items:center;gap:5px;
+}
+.ff-head-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.ff-back-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;
+  background:var(--btn-sec-bg);border:1px solid var(--line2);color:var(--text);
+  font:700 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer;
+}
+.ff-back-btn:hover{border-color:var(--gold);color:var(--gold2)}
+.ff-mode-tabs{display:inline-flex;gap:6px;padding:4px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)}
+.ff-mode-btn{
+  padding:6px 12px;border-radius:9px;border:none;background:transparent;color:var(--muted);
+  font:800 11.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:all .18s;
+}
+.ff-mode-btn.active{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#14110b}
+.ff-search-row{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+.ff-search-row input{flex:1;min-width:170px}
+.ff-search-row select{width:130px}
+.ff-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+@media (max-width:720px){.ff-grid{grid-template-columns:1fr}}
+.ff-kv-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.ff-kv{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.025);border:1px solid var(--line)}
+.ff-kv span{font-size:11.5px;color:var(--muted);font-weight:600}
+.ff-kv b{font:700 12px 'JetBrains Mono',monospace;color:var(--text);text-align:right;word-break:break-word}
+.ff-ban-badge{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
+  font:800 11px 'JetBrains Mono',monospace;
+}
+.ff-ban-badge.clean{background:rgba(34,197,94,.14);color:#4ade80;border:1px solid rgba(34,197,94,.35)}
+.ff-ban-badge.banned{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.35)}
+.ff-ban-badge.unknown{background:rgba(248,198,78,.12);color:var(--gold);border:1px solid rgba(248,198,78,.3)}
+.ff-img-box{
+  margin-top:8px;border-radius:12px;overflow:hidden;border:1px solid var(--line2);
+  background:rgba(0,0,0,.25);min-height:140px;display:grid;place-items:center;position:relative;
+}
+.ff-img-box img{width:100%;height:auto;max-height:320px;object-fit:contain;display:block}
+.ff-img-fallback{font-size:11.5px;color:var(--muted);padding:18px;text-align:center}
+.ff-name-res{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;
+  border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line);
+  cursor:pointer;transition:border-color .18s,transform .18s;
+}
+.ff-name-res:hover{border-color:var(--gold);transform:translateY(-1px)}
+
 </style>
 </head>
 <body>
@@ -859,6 +947,9 @@ body{
   </a>
 
   <div class="tb-right">
+    <button class="ffinfo-pill" id="tb-ffinfo-btn" type="button" onclick="openFFInfo()" title="FF Player Info & Ban Checker">
+      <i class="fa-solid fa-crosshairs"></i><span>FF TOOLS</span><span class="new-badge">NEW</span>
+    </button>
     <div class="cred-pill" onclick="switchTab('coupons', document.querySelector('[data-tab=\"coupons\"]'))">
       <i class="fa-solid fa-coins"></i>
       <span id="credits-value">0</span>
@@ -887,6 +978,20 @@ body{
       </div>
       <i class="fa-solid fa-arrow-up-right-from-square" style="color:var(--gold)"></i>
     </a>
+
+    <div class="ffinfo-promo" style="flex-wrap:wrap" onclick="openFFInfo('uid')" role="button" tabindex="0">
+      <div class="ffinfo-promo-left">
+        <div class="ffinfo-promo-ic"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+        <div style="min-width:0">
+          <div class="ffinfo-promo-title">FF Tools: Info Checker &amp; Long Bio <span class="new-badge">NEW</span></div>
+          <div class="ffinfo-promo-sub">UID ইনফো, ব্যান চেক এবং Access Token দিয়ে ইনস্ট্যান্ট লং বায়ো সেট করুন</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="ffinfo-promo-cta" onclick="event.stopPropagation();openFFInfo('uid')"><i class="fa-solid fa-crosshairs"></i> FF Info</span>
+        <span class="ffinfo-promo-cta" style="background:linear-gradient(135deg,var(--gold),var(--gold2));color:#14110b" onclick="event.stopPropagation();openFFInfo('bio')"><i class="fa-solid fa-pen-nib"></i> Long Bio</span>
+      </div>
+    </div>
 
     <div class="card">
       <div class="card-head"><div class="card-ic"><i class="fa-solid fa-bolt"></i></div><div class="card-title">Launch New Guild Squad</div></div>
@@ -939,6 +1044,13 @@ body{
         </div>
       </div>
 
+      <div class="field" style="margin-bottom:12px">
+        <label><i class="fa-solid fa-microchip" style="margin-right:4px;color:var(--gold)"></i>Guest Account Generator</label>
+        <select id="g-gen-mode">
+          <option value="default" selected>Default (Standard Guest Generator)</option>
+          <option value="premium">Premium (Bio + Homer + Avatar + Emote)</option>
+        </select>
+      </div>
       <div class="field" id="prem-bot-name-wrap" style="margin-bottom:12px">
         <label style="display:flex;align-items:center;justify-content:space-between;gap:8px">
           <span><i class="fa-solid fa-wand-magic-sparkles" style="margin-right:4px;color:var(--gold)"></i>Custom Bot Name (Optional)</span>
@@ -1111,6 +1223,113 @@ body{
       </div>
     </div>
   </div>
+  <!-- FF INFO -->
+  <div class="tab-page" id="page-ffinfo">
+    <div class="ff-head-bar">
+      <button class="ff-back-btn" type="button" onclick="closeFFInfo()"><i class="fa-solid fa-arrow-left"></i> Back to Home</button>
+      <div class="ff-mode-tabs">
+        <button class="ff-mode-btn active" id="ff-tab-uid" type="button" onclick="setFFInfoMode('uid')">UID Check</button>
+        <button class="ff-mode-btn" id="ff-tab-name" type="button" onclick="setFFInfoMode('name')">Nickname</button>
+        <button class="ff-mode-btn" id="ff-tab-bio" type="button" onclick="setFFInfoMode('bio')">Long Bio <span class="new-badge" style="margin-left:3px">NEW</span></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ic"><i class="fa-solid fa-crosshairs"></i></div>
+        <div class="card-title">Free Fire Account Inspector <span class="new-badge" style="margin-left:6px">NEW</span></div>
+      </div>
+
+      <div id="ff-uid-form">
+        <div class="ff-search-row">
+          <input id="ff-uid-input" type="text" inputmode="numeric" placeholder="Enter Free Fire UID (8-11 digits)" onkeydown="if(event.key==='Enter')lookupFFPlayer()">
+          <select id="ff-region-select">
+            <option value="bd">🇧🇩 BD</option>
+            <option value="ind">🇮🇳 IND</option>
+            <option value="sg">🇸🇬 SG</option>
+            <option value="id">🇮🇩 ID</option>
+            <option value="pk">🇵🇰 PK</option>
+            <option value="me">🌍 ME</option>
+            <option value="vn">🇻🇳 VN</option>
+            <option value="th">🇹🇭 TH</option>
+            <option value="br">🇧🇷 BR</option>
+            <option value="na">🇺🇸 NA</option>
+          </select>
+          <button class="launch-btn" id="ff-uid-btn" type="button" style="width:auto;padding:0 18px;margin-top:0" onclick="lookupFFPlayer()">
+            <i class="fa-solid fa-magnifying-glass"></i> Check
+          </button>
+        </div>
+      </div>
+
+      <div id="ff-name-form" style="display:none">
+        <div class="ff-search-row">
+          <input id="ff-name-input" type="text" placeholder="Enter Player Nickname..." onkeydown="if(event.key==='Enter')searchFFNickname()">
+          <button class="launch-btn" id="ff-name-btn" type="button" style="width:auto;padding:0 18px;margin-top:0" onclick="searchFFNickname()">
+            <i class="fa-solid fa-search"></i> Search
+          </button>
+        </div>
+      </div>
+
+      <div id="ff-bio-form" style="display:none">
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;line-height:1.45">
+          <i class="fa-solid fa-shield-check" style="color:#4ade80;margin-right:4px"></i>
+          আপনার Access Token সরাসরি Garena সার্ভারের সাথে কানেক্ট হবে (কোনো থার্ড-পার্টিতে সেভ বা পাঠানো হয় না)।
+        </div>
+        <div class="ff-search-row" style="margin-bottom:10px">
+          <input id="ff-bio-token" type="password" placeholder="Paste Garena Access Token..." autocomplete="off">
+          <select id="ff-bio-region">
+            <option value="BD">🇧🇩 BD</option>
+            <option value="IND">🇮🇳 IND</option>
+            <option value="SG">🇸🇬 SG</option>
+            <option value="ID">🇮🇩 ID</option>
+            <option value="PK">🇵🇰 PK</option>
+            <option value="ME">🌍 ME</option>
+            <option value="VN">🇻🇳 VN</option>
+            <option value="TH">🇹🇭 TH</option>
+            <option value="BR">🇧🇷 BR</option>
+            <option value="NA">🇺🇸 NA</option>
+          </select>
+          <button class="launch-btn" id="ff-bio-verify-btn" type="button" style="width:auto;padding:0 16px;margin-top:0" onclick="verifyFFBioToken()">
+            <i class="fa-solid fa-user-check"></i> Verify Account
+          </button>
+        </div>
+
+        <div id="ff-bio-account-card" style="display:none;padding:12px 14px;border-radius:12px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.3);margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div>
+              <div id="ff-bio-acc-name" style="font-size:15px;font-weight:900;color:var(--gold2)">Verified Account</div>
+              <div id="ff-bio-acc-meta" style="font:700 11.5px 'JetBrains Mono',monospace;color:var(--muted);margin-top:2px">UID: -</div>
+            </div>
+            <span class="ff-ban-badge clean"><i class="fa-solid fa-circle-check"></i> VERIFIED</span>
+          </div>
+          <div id="ff-bio-acc-cur" style="margin-top:8px;font-size:11.5px;color:var(--dim);word-break:break-word"></div>
+        </div>
+
+        <div id="ff-bio-editor" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <label style="font-size:11.5px;font-weight:800;color:var(--gold)">NEW LONG BIO / SIGNATURE</label>
+            <span id="ff-bio-count" style="font:700 11px 'JetBrains Mono',monospace;color:var(--muted)">0 / 500</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+            <button type="button" class="ff-back-btn" style="padding:4px 8px;font-size:11px" onclick="insertBioTag('[b]')">[b] Bold</button>
+            <button type="button" class="ff-back-btn" style="padding:4px 8px;font-size:11px" onclick="insertBioTag('[i]')">[i] Italic</button>
+            <button type="button" class="ff-back-btn" style="padding:4px 8px;font-size:11px;color:#f87171" onclick="insertBioTag('[FF0000]')">Red</button>
+            <button type="button" class="ff-back-btn" style="padding:4px 8px;font-size:11px;color:#facc15" onclick="insertBioTag('[FFD700]')">Gold</button>
+            <button type="button" class="ff-back-btn" style="padding:4px 8px;font-size:11px;color:#4ade80" onclick="insertBioTag('[00FF9D]')">Neon</button>
+          </div>
+          <textarea id="ff-bio-text" rows="4" maxlength="500" placeholder="Ex: [b][c][FFD700]SHAKIB PREMIUM SQUAD" oninput="updateBioCharCount()" style="width:100%;padding:12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line2);color:var(--text);resize:vertical"></textarea>
+          <button class="launch-btn" id="ff-bio-save-btn" type="button" style="margin-top:10px" onclick="saveFFLongBio()">
+            <i class="fa-solid fa-bolt"></i> Save Bio Now
+          </button>
+        </div>
+      </div>
+
+      <div id="ff-status-box" style="margin-top:12px;font-size:12px;color:var(--muted);display:none"></div>
+    </div>
+
+    <div id="ff-name-results" style="display:none;margin-top:12px"></div>
+    <div id="ff-player-results" style="display:none"></div>
+  </div>
 </div>
 
 <nav class="nav">
@@ -1277,6 +1496,272 @@ function switchTab(name, btn){
   if(name === "history") loadHistory();
   if(name === "account") loadMe();
   if(name === "referral") loadReferrals();
+  const ffBtn = document.getElementById("tb-ffinfo-btn");
+  if(ffBtn) ffBtn.classList.toggle("active", name === "ffinfo");
+}
+
+function openFFInfo(mode){
+  switchTab("ffinfo", null);
+  setFFInfoMode(mode || "uid");
+  const targetId = (mode === "bio") ? "ff-bio-token" : (mode === "name" ? "ff-name-input" : "ff-uid-input");
+  const inp = document.getElementById(targetId);
+  if(inp) setTimeout(()=>inp.focus(), 120);
+}
+function closeFFInfo(){
+  const homeBtn = document.querySelector('.nav-btn[data-tab="home"]');
+  switchTab("home", homeBtn);
+}
+function setFFInfoMode(mode){
+  const m = mode || "uid";
+  document.getElementById("ff-tab-uid").classList.toggle("active", m === "uid");
+  document.getElementById("ff-tab-name").classList.toggle("active", m === "name");
+  const bioTab = document.getElementById("ff-tab-bio");
+  if(bioTab) bioTab.classList.toggle("active", m === "bio");
+  document.getElementById("ff-uid-form").style.display = m === "uid" ? "" : "none";
+  document.getElementById("ff-name-form").style.display = m === "name" ? "" : "none";
+  const bioForm = document.getElementById("ff-bio-form");
+  if(bioForm) bioForm.style.display = m === "bio" ? "" : "none";
+  document.getElementById("ff-status-box").style.display = "none";
+  if(m === "bio"){
+    const nr = document.getElementById("ff-name-results");
+    const pr = document.getElementById("ff-player-results");
+    if(nr) nr.style.display = "none";
+    if(pr) pr.style.display = "none";
+  }
+}
+function updateBioCharCount(){
+  const el = document.getElementById("ff-bio-text");
+  const c = document.getElementById("ff-bio-count");
+  if(el && c) c.textContent = `${el.value.length} / 500`;
+}
+function insertBioTag(tag){
+  const el = document.getElementById("ff-bio-text");
+  if(!el) return;
+  const start = el.selectionStart || el.value.length;
+  const end = el.selectionEnd || el.value.length;
+  el.value = el.value.slice(0, start) + tag + el.value.slice(end);
+  el.focus();
+  el.selectionStart = el.selectionEnd = start + tag.length;
+  updateBioCharCount();
+}
+async function verifyFFBioToken(){
+  const tok = (document.getElementById("ff-bio-token")?.value || "").trim();
+  const reg = (document.getElementById("ff-bio-region")?.value || "BD").trim();
+  const st = document.getElementById("ff-status-box");
+  const card = document.getElementById("ff-bio-account-card");
+  const ed = document.getElementById("ff-bio-editor");
+  const btn = document.getElementById("ff-bio-verify-btn");
+  if(!tok){
+    st.style.display = "block";
+    st.innerHTML = '<span style="color:var(--red)"><i class="fa-solid fa-circle-exclamation"></i> Please enter your Access Token first.</span>';
+    return;
+  }
+  card.style.display = "none";
+  ed.style.display = "none";
+  st.style.display = "block";
+  st.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="color:var(--gold)"></i> Verifying token with Garena server...';
+  if(btn) btn.disabled = true;
+  try{
+    const r = await fetch("/api/ffbio/inspect", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({access_token: tok, region: reg})
+    });
+    const d = await r.json();
+    if(!d.ok){
+      st.innerHTML = `<span style="color:var(--red)"><i class="fa-solid fa-triangle-exclamation"></i> ${escFF(d.error || "Verification failed.")}</span>`;
+      return;
+    }
+    st.style.display = "none";
+    document.getElementById("ff-bio-acc-name").textContent = d.nickname || "Verified Account";
+    document.getElementById("ff-bio-acc-meta").textContent = `UID: ${d.uid || "N/A"} • ${d.region || reg} • Lv.${d.level ?? "N/A"}`;
+    document.getElementById("ff-bio-acc-cur").innerHTML = d.current_bio ? `<b style="color:var(--gold)">Current Bio:</b> ${escFF(d.current_bio)}` : '<span style="color:var(--muted)">No current bio fetched.</span>';
+    card.style.display = "block";
+    ed.style.display = "block";
+  }catch(e){
+    st.innerHTML = '<span style="color:var(--red)">Network error while verifying token.</span>';
+  }finally{
+    if(btn) btn.disabled = false;
+  }
+}
+async function saveFFLongBio(){
+  const tok = (document.getElementById("ff-bio-token")?.value || "").trim();
+  const reg = (document.getElementById("ff-bio-region")?.value || "BD").trim();
+  const bio = (document.getElementById("ff-bio-text")?.value || "").trim();
+  const st = document.getElementById("ff-status-box");
+  const btn = document.getElementById("ff-bio-save-btn");
+  if(!tok || !bio){
+    st.style.display = "block";
+    st.innerHTML = '<span style="color:var(--red)">Access Token and Bio text are both required.</span>';
+    return;
+  }
+  st.style.display = "block";
+  st.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="color:var(--gold)"></i> Updating bio directly on Garena server...';
+  if(btn) btn.disabled = true;
+  try{
+    const r = await fetch("/api/ffbio/update", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({access_token: tok, bio: bio, region: reg})
+    });
+    const d = await r.json();
+    if(!d.ok){
+      st.innerHTML = `<span style="color:var(--red)"><i class="fa-solid fa-triangle-exclamation"></i> ${escFF(d.error || "Bio update failed.")}</span>`;
+      return;
+    }
+    st.innerHTML = `<span style="color:#4ade80;font-weight:700"><i class="fa-solid fa-circle-check"></i> Bio updated immediately on UID ${escFF(d.uid)}! Check your in-game profile now.</span>`;
+    const curEl = document.getElementById("ff-bio-acc-cur");
+    if(curEl) curEl.innerHTML = `<b style="color:var(--gold)">Updated Bio:</b> ${escFF(d.bio)}`;
+  }catch(e){
+    st.innerHTML = '<span style="color:var(--red)">Network error while saving bio.</span>';
+  }finally{
+    if(btn) btn.disabled = false;
+  }
+}
+function escFF(v){
+  return String(v ?? "N/A").replace(/[&<>"']/g, s=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[s]));
+}
+async function lookupFFPlayer(uidOverride){
+  const inp = document.getElementById("ff-uid-input");
+  const uid = String(uidOverride || (inp ? inp.value : "")).trim();
+  if(uidOverride && inp) inp.value = uid;
+  setFFInfoMode("uid");
+  const reg = (document.getElementById("ff-region-select")?.value || "bd").trim();
+  const st = document.getElementById("ff-status-box");
+  const resEl = document.getElementById("ff-player-results");
+  const nameRes = document.getElementById("ff-name-results");
+  const btn = document.getElementById("ff-uid-btn");
+  if(!/^\d{8,11}$/.test(uid)){
+    st.style.display = "block";
+    st.innerHTML = '<span style="color:var(--red)"><i class="fa-solid fa-circle-exclamation"></i> Invalid UID! Please enter 8 to 11 digits.</span>';
+    return;
+  }
+  if(nameRes) nameRes.style.display = "none";
+  resEl.style.display = "none";
+  st.style.display = "block";
+  st.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="color:var(--gold)"></i> Fetching player profile, ban status, banner &amp; outfit...';
+  if(btn) btn.disabled = true;
+  try{
+    const r = await fetch(`/api/ffinfo/player?uid=${encodeURIComponent(uid)}&region=${encodeURIComponent(reg)}`);
+    const d = await r.json();
+    if(!d.ok){
+      st.innerHTML = `<span style="color:var(--red)"><i class="fa-solid fa-triangle-exclamation"></i> ${escFF(d.error || "Failed to fetch player info.")}</span>`;
+      return;
+    }
+    st.style.display = "none";
+    const b = d.basic || {}, ban = d.ban || {}, g = d.guild || {}, pet = d.pet || {};
+    const banCls = ban.is_banned === true ? "banned" : (ban.is_banned === false ? "clean" : "unknown");
+    const banIcon = ban.is_banned === true ? "fa-ban" : (ban.is_banned === false ? "fa-circle-check" : "fa-circle-question");
+    const ts = Date.now();
+    resEl.innerHTML = `
+      <div class="card" style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+          <div>
+            <div style="font-size:18px;font-weight:900;color:var(--gold2)">${escFF(b.nickname)}</div>
+            <div style="font:700 12px 'JetBrains Mono',monospace;color:var(--muted);margin-top:3px">UID: ${escFF(d.uid)} &bull; ${escFF(b.region)} &bull; Lv.${escFF(b.level)}</div>
+          </div>
+          <span class="ff-ban-badge ${banCls}"><i class="fa-solid ${banIcon}"></i> ${escFF(ban.status_text)}</span>
+        </div>
+        <div style="margin-top:10px;padding:9px 11px;border-radius:10px;background:rgba(248,198,78,.06);border:1px solid rgba(248,198,78,.16);font-size:12px;color:var(--dim)">
+          <b style="color:var(--gold)">Signature:</b> ${escFF(b.bio)}
+        </div>
+      </div>
+
+      <div class="ff-grid">
+        <div class="card" style="margin-top:0">
+          <div class="card-head"><div class="card-ic"><i class="fa-solid fa-trophy"></i></div><div class="card-title">Stats &amp; Ranks</div></div>
+          <div class="ff-kv-list">
+            <div class="ff-kv"><span>Likes</span><b>${escFF(b.liked)}</b></div>
+            <div class="ff-kv"><span>EXP</span><b>${escFF(b.exp)}</b></div>
+            <div class="ff-kv"><span>Credit Score</span><b>${escFF(b.credit_score)}</b></div>
+            <div class="ff-kv"><span>BR Points / Max</span><b>${escFF(b.ranking_points)} / ${escFF(b.max_rank)}</b></div>
+            <div class="ff-kv"><span>CS Points / Max</span><b>${escFF(b.cs_ranking_points)} / ${escFF(b.cs_max_rank)}</b></div>
+            <div class="ff-kv"><span>Created</span><b>${escFF(b.created_at)}</b></div>
+            <div class="ff-kv"><span>Last Login</span><b>${escFF(b.last_login_at)}</b></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:0">
+          <div class="card-head"><div class="card-ic"><i class="fa-solid fa-shield-halved"></i></div><div class="card-title">Guild &amp; Pet</div></div>
+          <div class="ff-kv-list">
+            <div class="ff-kv"><span>Guild Name</span><b>${escFF(g.name)}</b></div>
+            <div class="ff-kv"><span>Guild ID</span><b>${escFF(g.id)}</b></div>
+            <div class="ff-kv"><span>Level / Members</span><b>Lv.${escFF(g.level)} (${escFF(g.members)})</b></div>
+            <div class="ff-kv"><span>Leader</span><b>${escFF(g.captain_name)}</b></div>
+            <div class="ff-kv"><span>Leader UID</span><b>${escFF(g.captain_uid)}</b></div>
+            <div class="ff-kv"><span>Pet ID / Level</span><b>${escFF(pet.id)} (Lv.${escFF(pet.level)})</b></div>
+            <div class="ff-kv"><span>Game Version</span><b>${escFF(b.release_version)}</b></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:0">
+          <div class="card-head"><div class="card-ic"><i class="fa-solid fa-image"></i></div><div class="card-title">Profile Banner</div></div>
+          <div class="ff-img-box">
+            <img src="${escFF(d.banner_url)}&_=${ts}" alt="Player Banner" onload="this.nextElementSibling.style.display='none'" onerror="this.style.display='none';this.nextElementSibling.textContent='Banner unavailable from API.'">
+            <div class="ff-img-fallback"><i class="fa-solid fa-spinner fa-spin"></i> Loading banner...</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:0">
+          <div class="card-head"><div class="card-ic"><i class="fa-solid fa-shirt"></i></div><div class="card-title">Current Outfit</div></div>
+          <div class="ff-img-box">
+            <img src="${escFF(d.outfit_url)}&_=${ts}" alt="Player Outfit" onload="this.nextElementSibling.style.display='none'" onerror="this.style.display='none';this.nextElementSibling.textContent='Outfit image unavailable from API.'">
+            <div class="ff-img-fallback"><i class="fa-solid fa-spinner fa-spin"></i> Loading outfit...</div>
+          </div>
+        </div>
+      </div>
+    `;
+    resEl.style.display = "block";
+  }catch(e){
+    st.innerHTML = '<span style="color:var(--red)"><i class="fa-solid fa-triangle-exclamation"></i> Network error while checking UID.</span>';
+  }finally{
+    if(btn) btn.disabled = false;
+  }
+}
+
+async function searchFFNickname(){
+  const nick = (document.getElementById("ff-name-input")?.value || "").trim();
+  const st = document.getElementById("ff-status-box");
+  const out = document.getElementById("ff-name-results");
+  const pRes = document.getElementById("ff-player-results");
+  const btn = document.getElementById("ff-name-btn");
+  if(nick.length < 2){
+    st.style.display = "block";
+    st.innerHTML = '<span style="color:var(--red)">Enter at least 2 characters.</span>';
+    return;
+  }
+  if(pRes) pRes.style.display = "none";
+  out.style.display = "none";
+  st.style.display = "block";
+  st.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="color:var(--gold)"></i> Searching players...';
+  if(btn) btn.disabled = true;
+  try{
+    const r = await fetch(`/api/ffinfo/search?nickname=${encodeURIComponent(nick)}`);
+    const d = await r.json();
+    if(!d.ok){
+      st.innerHTML = `<span style="color:var(--red)">${escFF(d.error || "Search failed")}</span>`;
+      return;
+    }
+    st.style.display = "none";
+    const list = d.results || [];
+    if(!list.length){
+      out.innerHTML = '<div class="card"><div style="font-size:12.5px;color:var(--muted)">No matching accounts found.</div></div>';
+    }else{
+      out.innerHTML = '<div class="card"><div class="card-head"><div class="card-ic"><i class="fa-solid fa-users"></i></div><div class="card-title">Matching Accounts (Tap to Inspect)</div></div><div style="display:flex;flex-direction:column;gap:8px">' +
+        list.map(a=>`<div class="ff-name-res" onclick="lookupFFPlayer('${escFF(a.uid)}')">
+          <div>
+            <div style="font-weight:800;font-size:13px;color:var(--gold2)">${escFF(a.nickname)}</div>
+            <div style="font:600 11px 'JetBrains Mono',monospace;color:var(--muted)">UID: ${escFF(a.uid)} &bull; ${escFF(a.region)} &bull; Lv.${escFF(a.level)}</div>
+          </div>
+          <span style="font-size:11px;color:var(--gold);font-weight:700">Inspect <i class="fa-solid fa-arrow-right"></i></span>
+        </div>`).join("") + '</div></div>';
+    }
+    out.style.display = "block";
+  }catch(e){
+    st.innerHTML = '<span style="color:var(--red)">Network error while searching nickname.</span>';
+  }finally{
+    if(btn) btn.disabled = false;
+  }
 }
 
 async function loadReferrals(){
@@ -2143,7 +2628,7 @@ async function launchGroup(){
     const r = await fetch("/api/user/start_guild", {
       method:"POST",
       headers:{"Content-Type":"application/json", "X-Device-Id": getDeviceId()},
-      body: JSON.stringify({guild_id: clan, count, target_matches, bot_name: (document.getElementById("g-bot-name")?.value || "").trim(), custom_accounts: customDatAccounts, region, device_id: getDeviceId()})
+      body: JSON.stringify({guild_id: clan, count, target_matches, generator_mode: (document.getElementById("g-gen-mode")?.value || "default"), bot_name: (document.getElementById("g-bot-name")?.value || "").trim(), custom_accounts: customDatAccounts, region, device_id: getDeviceId()})
     });
     const d = await r.json();
     if(!d.ok){ toast(d.error || "Failed", "error"); closeLaunchModal(); return; }

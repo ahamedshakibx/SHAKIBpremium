@@ -617,7 +617,7 @@ body{
             </div>
             <div class="field-row">
                 <div class="field"><label>Referral Bonus (New User Extra Credits)</label><input id="set-ref-new" type="number" min="0" max="10000" value="4"></div>
-                <div class="field"></div>
+                <div class="field"><label>Default Bot Bio (Account Generator)</label><input id="set-bot-bio" type="text" maxlength="200" placeholder="e.g. SHAKIB PREMIUM • Royal Squad"></div>
             </div>
             <div style="display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 14px;font-size:12.5px;font-weight:700;color:var(--dim)">
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="set-reg-enabled" type="checkbox" checked> Allow New Registrations</label>
@@ -763,6 +763,7 @@ async function loadSiteSettings(){
         };
         setVal("set-app-name", s.app_name || "SHAKIB PREMIUM");
         setVal("set-app-tagline", s.app_tagline || "Royal Squad Hub");
+        setVal("set-bot-bio", s.bot_bio || "");
         setVal("set-signup-credits", s.signup_credits ?? 12);
         setVal("set-tg-url", s.telegram_url || "");
         setVal("set-tg-handle", s.telegram_handle || "");
@@ -812,6 +813,7 @@ async function saveSiteSettings(){
     const payload = {
         app_name: document.getElementById("set-app-name").value.trim(),
         app_tagline: document.getElementById("set-app-tagline").value.trim(),
+        bot_bio: document.getElementById("set-bot-bio").value.trim(),
         signup_credits: parseInt(document.getElementById("set-signup-credits").value, 10) || 0,
         telegram_url: document.getElementById("set-tg-url").value.trim(),
         telegram_handle: document.getElementById("set-tg-handle").value.trim(),
