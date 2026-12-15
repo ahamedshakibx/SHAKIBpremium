@@ -874,44 +874,157 @@ body{
 .ff-back-btn{
   display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;
   background:var(--btn-sec-bg);border:1px solid var(--line2);color:var(--text);
-  font:700 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer;
+  font:700 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:border-color .18s,color .18s,transform .18s;
 }
-.ff-back-btn:hover{border-color:var(--gold);color:var(--gold2)}
-.ff-mode-tabs{display:inline-flex;gap:6px;padding:4px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)}
+.ff-back-btn:hover{border-color:var(--gold);color:var(--gold2);transform:translateX(-2px)}
+
+/* Premium tab switcher with sliding glider */
+.ff-mode-tabs{
+  position:relative;display:inline-flex;gap:2px;padding:4px;border-radius:13px;
+  background:var(--bg2,var(--surface-2));border:1px solid var(--line);
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.18);
+}
+.ff-tab-glider{
+  position:absolute;top:4px;left:0;height:calc(100% - 8px);border-radius:9px;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  box-shadow:0 3px 12px rgba(216,138,32,.4);
+  transition:transform .32s var(--ease-spring),width .32s var(--ease-spring);
+  z-index:0;
+}
 .ff-mode-btn{
-  padding:6px 12px;border-radius:9px;border:none;background:transparent;color:var(--muted);
-  font:800 11.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:all .18s;
+  position:relative;z-index:1;
+  display:inline-flex;align-items:center;gap:6px;
+  padding:7px 13px;border-radius:9px;border:none;background:transparent;color:var(--muted);
+  font:800 11.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:color .22s;
 }
-.ff-mode-btn.active{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#14110b}
+.ff-mode-btn i{font-size:10.5px;opacity:.85}
+.ff-mode-btn.active{color:#14110b}
+
+/* Premium tool card with animated edge-glow */
+.ff-pro-card{
+  position:relative;overflow:hidden;
+  background:
+    linear-gradient(var(--surface),var(--surface)) padding-box,
+    linear-gradient(120deg,rgba(248,198,78,.55),rgba(216,138,32,.08) 35%,rgba(248,198,78,.45) 65%,rgba(255,231,162,.6)) border-box;
+  border:1px solid transparent;
+  background-size:100% 100%,240% 240%;
+  animation:ffBorderFlow 7s linear infinite;
+}
+@keyframes ffBorderFlow{0%{background-position:0 0,0% 50%}100%{background-position:0 0,200% 50%}}
+.ff-pro-card::before{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:radial-gradient(420px circle at 15% -10%,rgba(248,198,78,.12),transparent 55%);
+}
+.ff-pro-badge{
+  display:inline-flex;align-items:center;gap:5px;margin-left:8px;padding:2px 8px;border-radius:999px;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));color:#14110b;
+  font:900 9.5px 'JetBrains Mono',monospace;letter-spacing:.5px;
+  box-shadow:0 2px 8px rgba(216,138,32,.4);
+}
+.ff-pro-badge i{font-size:8px}
+
 .ff-search-row{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
 .ff-search-row input{flex:1;min-width:170px}
 .ff-search-row select{width:130px}
+
+/* Icon-affixed premium inputs */
+.ff-input-ic{position:relative;flex:1;min-width:170px;display:flex}
+.ff-input-ic i{
+  position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  color:var(--muted);font-size:13px;pointer-events:none;transition:color .18s;
+}
+.ff-input-ic input{padding-left:38px !important;width:100%}
+.ff-input-ic input:focus + i,.ff-input-ic:focus-within i{color:var(--gold)}
+
 .ff-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
 @media (max-width:720px){.ff-grid{grid-template-columns:1fr}}
+.ff-grid .card{animation:ffCardIn .5s var(--ease-ios) both}
+.ff-grid .card:nth-child(1){animation-delay:.04s}
+.ff-grid .card:nth-child(2){animation-delay:.1s}
+.ff-grid .card:nth-child(3){animation-delay:.16s}
+.ff-grid .card:nth-child(4){animation-delay:.22s}
+@keyframes ffCardIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+
 .ff-kv-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-.ff-kv{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.025);border:1px solid var(--line)}
+.ff-kv{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 11px;border-radius:10px;
+  background:rgba(255,255,255,.025);border:1px solid var(--line);
+  transition:border-color .18s,background .18s,transform .18s;
+}
+.ff-kv:hover{border-color:var(--line2);background:rgba(248,198,78,.05);transform:translateX(2px)}
 .ff-kv span{font-size:11.5px;color:var(--muted);font-weight:600}
 .ff-kv b{font:700 12px 'JetBrains Mono',monospace;color:var(--text);text-align:right;word-break:break-word}
 .ff-ban-badge{
   display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
   font:800 11px 'JetBrains Mono',monospace;
 }
-.ff-ban-badge.clean{background:rgba(34,197,94,.14);color:#4ade80;border:1px solid rgba(34,197,94,.35)}
+.ff-ban-badge.clean{background:rgba(34,197,94,.14);color:#4ade80;border:1px solid rgba(34,197,94,.35);animation:ffPulseGreen 2.2s ease-in-out infinite}
 .ff-ban-badge.banned{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.35)}
 .ff-ban-badge.unknown{background:rgba(248,198,78,.12);color:var(--gold);border:1px solid rgba(248,198,78,.3)}
+@keyframes ffPulseGreen{0%,100%{box-shadow:0 0 0 0 rgba(74,222,128,.35)}50%{box-shadow:0 0 0 5px rgba(74,222,128,0)}}
 .ff-img-box{
   margin-top:8px;border-radius:12px;overflow:hidden;border:1px solid var(--line2);
   background:rgba(0,0,0,.25);min-height:140px;display:grid;place-items:center;position:relative;
+  transition:border-color .2s,box-shadow .2s;
 }
+.ff-img-box:hover{border-color:var(--gold);box-shadow:0 0 0 1px rgba(248,198,78,.2)}
 .ff-img-box img{width:100%;height:auto;max-height:320px;object-fit:contain;display:block}
 .ff-img-fallback{font-size:11.5px;color:var(--muted);padding:18px;text-align:center}
-.ff-name-res{
-  display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;
-  border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line);
-  cursor:pointer;transition:border-color .18s,transform .18s;
-}
-.ff-name-res:hover{border-color:var(--gold);transform:translateY(-1px)}
 
+/* Scanning / radar loader for UID lookup */
+.ff-scan-box{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;
+  background:rgba(248,198,78,.06);border:1px solid rgba(248,198,78,.22);
+}
+.ff-scan-ring{
+  position:relative;width:30px;height:30px;flex-shrink:0;border-radius:50%;
+  border:2.5px solid rgba(248,198,78,.18);border-top-color:var(--gold);
+  animation:ffSpin .85s linear infinite;
+}
+.ff-scan-ring::after{
+  content:"";position:absolute;inset:-6px;border-radius:50%;
+  border:1px solid rgba(248,198,78,.25);animation:ffScanPulse 1.6s ease-out infinite;
+}
+@keyframes ffSpin{to{transform:rotate(360deg)}}
+@keyframes ffScanPulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+.ff-scan-text{font-size:12px;color:var(--dim);font-weight:700}
+.ff-scan-text b{color:var(--gold2)}
+
+/* Long Bio: premium chip tags + live preview */
+.ff-tag-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:9px}
+.ff-tag-chip{
+  display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;
+  background:var(--btn-sec-bg);border:1px solid var(--line2);color:var(--text);
+  font:800 10.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;
+  transition:transform .18s var(--ease-spring),border-color .18s,box-shadow .18s;
+}
+.ff-tag-chip:hover{transform:translateY(-1px) scale(1.04)}
+.ff-tag-chip:active{transform:scale(.95)}
+.ff-tag-chip .dot{width:8px;height:8px;border-radius:50%;background:var(--chip,var(--gold));box-shadow:0 0 6px var(--chip,var(--gold))}
+.ff-bio-wrap{position:relative}
+.ff-bio-wrap textarea{
+  width:100%;padding:13px 14px;border-radius:14px;background:var(--input-bg);
+  border:1.5px solid var(--line2);color:var(--text);resize:vertical;font-size:13.5px;line-height:1.55;
+  transition:border-color .2s,box-shadow .2s;
+}
+.ff-bio-wrap textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3.5px rgba(248,198,78,.15)}
+.ff-bio-preview{
+  margin-top:10px;padding:12px 14px;border-radius:13px;min-height:46px;
+  background:rgba(0,0,0,.22);border:1px dashed var(--line2);
+  font-size:13px;line-height:1.6;color:var(--text);word-break:break-word;
+}
+.ff-bio-preview-label{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.6px;text-transform:uppercase;margin-bottom:6px;display:flex;align-items:center;gap:5px}
+.ff-bio-preview-label i{color:var(--gold)}
+.ff-bio-preview .ph{color:var(--muted);font-style:italic}
+#ff-bio-count{transition:color .2s}
+#ff-bio-count.warn{color:var(--amber)}
+#ff-bio-count.danger{color:var(--red)}
+.ff-verify-pulse{
+  display:inline-flex;width:7px;height:7px;border-radius:50%;background:#4ade80;margin-right:6px;
+  box-shadow:0 0 0 0 rgba(74,222,128,.6);animation:ffDotPulse 1.8s infinite;
+}
+@keyframes ffDotPulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.55)}70%{box-shadow:0 0 0 7px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+#ff-bio-account-card.active{animation:ffCardIn .4s var(--ease-spring) both}
 </style>
 </head>
 <body>
@@ -1230,22 +1343,26 @@ body{
   <div class="container">
     <div class="ff-head-bar">
       <button class="ff-back-btn" type="button" onclick="closeFFInfo()"><i class="fa-solid fa-arrow-left"></i> Back to Home</button>
-      <div class="ff-mode-tabs">
-        <button class="ff-mode-btn active" id="ff-tab-uid" type="button" onclick="setFFInfoMode('uid')">UID Check</button>
-        <button class="ff-mode-btn" id="ff-tab-name" type="button" onclick="setFFInfoMode('name')">Nickname</button>
-        <button class="ff-mode-btn" id="ff-tab-bio" type="button" onclick="setFFInfoMode('bio')">Long Bio <span class="new-badge" style="margin-left:3px">NEW</span></button>
+      <div class="ff-mode-tabs" id="ff-mode-tabs">
+        <span class="ff-tab-glider" id="ff-tab-glider" aria-hidden="true"></span>
+        <button class="ff-mode-btn active" id="ff-tab-uid" type="button" onclick="setFFInfoMode('uid')"><i class="fa-solid fa-id-card-clip"></i>UID Check</button>
+        <button class="ff-mode-btn" id="ff-tab-bio" type="button" onclick="setFFInfoMode('bio')"><i class="fa-solid fa-pen-nib"></i>Long Bio <span class="new-badge" style="margin-left:3px">NEW</span></button>
       </div>
     </div>
 
-    <div class="card">
+    <div class="card ff-pro-card">
       <div class="card-head">
         <div class="card-ic"><i class="fa-solid fa-crosshairs"></i></div>
-        <div class="card-title">Free Fire Account Inspector <span class="new-badge" style="margin-left:6px">NEW</span></div>
+        <div class="card-title">Free Fire Account Inspector</div>
+        <span class="ff-pro-badge"><i class="fa-solid fa-crown"></i>PREMIUM</span>
       </div>
 
       <div id="ff-uid-form">
         <div class="ff-search-row">
-          <input id="ff-uid-input" type="text" inputmode="numeric" placeholder="Enter Free Fire UID (8-11 digits)" onkeydown="if(event.key==='Enter')lookupFFPlayer()">
+          <div class="ff-input-ic">
+            <input id="ff-uid-input" type="text" inputmode="numeric" placeholder="Enter Free Fire UID (8-11 digits)" onkeydown="if(event.key==='Enter')lookupFFPlayer()">
+            <i class="fa-solid fa-hashtag"></i>
+          </div>
           <select id="ff-region-select">
             <option value="bd">🇧🇩 BD</option>
             <option value="ind">🇮🇳 IND</option>
@@ -1264,22 +1381,15 @@ body{
         </div>
       </div>
 
-      <div id="ff-name-form" style="display:none">
-        <div class="ff-search-row">
-          <input id="ff-name-input" type="text" placeholder="Enter Player Nickname..." onkeydown="if(event.key==='Enter')searchFFNickname()">
-          <button class="launch-btn" id="ff-name-btn" type="button" style="width:auto;padding:0 18px;margin-top:0" onclick="searchFFNickname()">
-            <i class="fa-solid fa-search"></i> Search
-          </button>
-        </div>
-      </div>
-
       <div id="ff-bio-form" style="display:none">
         <div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;line-height:1.45">
-          <i class="fa-solid fa-shield-check" style="color:#4ade80;margin-right:4px"></i>
-          আপনার Access Token সরাসরি Garena সার্ভারের সাথে কানেক্ট হবে (কোনো থার্ড-পার্টিতে সেভ বা পাঠানো হয় না)।
+          <span class="ff-verify-pulse"></span>আপনার Access Token সরাসরি Garena সার্ভারের সাথে কানেক্ট হবে (কোনো থার্ড-পার্টিতে সেভ বা পাঠানো হয় না)।
         </div>
         <div class="ff-search-row" style="margin-bottom:10px">
-          <input id="ff-bio-token" type="password" placeholder="Paste Garena Access Token..." autocomplete="off">
+          <div class="ff-input-ic">
+            <input id="ff-bio-token" type="password" placeholder="Paste Garena Access Token..." autocomplete="off">
+            <i class="fa-solid fa-lock"></i>
+          </div>
           <select id="ff-bio-region">
             <option value="BD">🇧🇩 BD</option>
             <option value="IND">🇮🇳 IND</option>
@@ -1309,18 +1419,22 @@ body{
         </div>
 
         <div id="ff-bio-editor" style="display:none">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
             <label style="font-size:11.5px;font-weight:800;color:var(--gold)">NEW LONG BIO / SIGNATURE</label>
             <span id="ff-bio-count" style="font:700 11px 'JetBrains Mono',monospace;color:var(--muted)">0 / 500</span>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-            <button type="button" class="ff-back-btn" style="padding:4px 8px;font-size:11px" onclick="insertBioTag('[b]')">[b] Bold</button>
-            <button type="button" class="ff-back-btn" style="padding:4px 8px;font-size:11px" onclick="insertBioTag('[i]')">[i] Italic</button>
-            <button type="button" class="ff-back-btn" style="padding:4px 8px;font-size:11px;color:#f87171" onclick="insertBioTag('[FF0000]')">Red</button>
-            <button type="button" class="ff-back-btn" style="padding:4px 8px;font-size:11px;color:#facc15" onclick="insertBioTag('[FFD700]')">Gold</button>
-            <button type="button" class="ff-back-btn" style="padding:4px 8px;font-size:11px;color:#4ade80" onclick="insertBioTag('[00FF9D]')">Neon</button>
+          <div class="ff-tag-row">
+            <button type="button" class="ff-tag-chip" onclick="insertBioTag('[b]')"><i class="fa-solid fa-bold"></i> Bold</button>
+            <button type="button" class="ff-tag-chip" onclick="insertBioTag('[i]')"><i class="fa-solid fa-italic"></i> Italic</button>
+            <button type="button" class="ff-tag-chip" style="--chip:#f87171" onclick="insertBioTag('[FF0000]')"><span class="dot"></span> Red</button>
+            <button type="button" class="ff-tag-chip" style="--chip:#facc15" onclick="insertBioTag('[FFD700]')"><span class="dot"></span> Gold</button>
+            <button type="button" class="ff-tag-chip" style="--chip:#4ade80" onclick="insertBioTag('[00FF9D]')"><span class="dot"></span> Neon</button>
           </div>
-          <textarea id="ff-bio-text" rows="4" maxlength="500" placeholder="Ex: [b][c][FFD700]SHAKIB PREMIUM SQUAD" oninput="updateBioCharCount()" style="width:100%;padding:12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line2);color:var(--text);resize:vertical"></textarea>
+          <div class="ff-bio-wrap">
+            <textarea id="ff-bio-text" rows="4" maxlength="500" placeholder="Ex: [b][c][FFD700]SHAKIB PREMIUM SQUAD" oninput="updateBioCharCount()"></textarea>
+          </div>
+          <div class="ff-bio-preview-label"><i class="fa-solid fa-eye"></i> Live Preview</div>
+          <div id="ff-bio-preview" class="ff-bio-preview"><span class="ph">Your styled bio will appear here as you type...</span></div>
           <button class="launch-btn" id="ff-bio-save-btn" type="button" style="margin-top:10px" onclick="saveFFLongBio()">
             <i class="fa-solid fa-bolt"></i> Save Bio Now
           </button>
@@ -1330,7 +1444,6 @@ body{
       <div id="ff-status-box" style="margin-top:12px;font-size:12px;color:var(--muted);display:none"></div>
     </div>
 
-    <div id="ff-name-results" style="display:none;margin-top:12px"></div>
     <div id="ff-player-results" style="display:none"></div>
   </div>
 </div>
@@ -1506,7 +1619,7 @@ function switchTab(name, btn){
 function openFFInfo(mode){
   switchTab("ffinfo", null);
   setFFInfoMode(mode || "uid");
-  const targetId = (mode === "bio") ? "ff-bio-token" : (mode === "name" ? "ff-name-input" : "ff-uid-input");
+  const targetId = (mode === "bio") ? "ff-bio-token" : "ff-uid-input";
   const inp = document.getElementById(targetId);
   if(inp) setTimeout(()=>inp.focus(), 120);
 }
@@ -1516,26 +1629,42 @@ function closeFFInfo(){
 }
 function setFFInfoMode(mode){
   const m = mode || "uid";
-  document.getElementById("ff-tab-uid").classList.toggle("active", m === "uid");
-  document.getElementById("ff-tab-name").classList.toggle("active", m === "name");
+  const uidTab = document.getElementById("ff-tab-uid");
   const bioTab = document.getElementById("ff-tab-bio");
+  uidTab.classList.toggle("active", m === "uid");
   if(bioTab) bioTab.classList.toggle("active", m === "bio");
   document.getElementById("ff-uid-form").style.display = m === "uid" ? "" : "none";
-  document.getElementById("ff-name-form").style.display = m === "name" ? "" : "none";
   const bioForm = document.getElementById("ff-bio-form");
   if(bioForm) bioForm.style.display = m === "bio" ? "" : "none";
   document.getElementById("ff-status-box").style.display = "none";
+  slideFFTabGlider(m === "bio" ? bioTab : uidTab);
   if(m === "bio"){
-    const nr = document.getElementById("ff-name-results");
     const pr = document.getElementById("ff-player-results");
-    if(nr) nr.style.display = "none";
     if(pr) pr.style.display = "none";
   }
 }
+function slideFFTabGlider(activeBtn){
+  const glider = document.getElementById("ff-tab-glider");
+  const wrap = document.getElementById("ff-mode-tabs");
+  if(!glider || !wrap || !activeBtn) return;
+  const wr = wrap.getBoundingClientRect(), br = activeBtn.getBoundingClientRect();
+  glider.style.width = br.width + "px";
+  glider.style.transform = `translateX(${br.left - wr.left}px)`;
+}
+window.addEventListener("resize", ()=>{
+  const active = document.querySelector(".ff-mode-btn.active");
+  if(active) slideFFTabGlider(active);
+});
 function updateBioCharCount(){
   const el = document.getElementById("ff-bio-text");
   const c = document.getElementById("ff-bio-count");
-  if(el && c) c.textContent = `${el.value.length} / 500`;
+  if(el && c){
+    const len = el.value.length;
+    c.textContent = `${len} / 500`;
+    c.classList.toggle("warn", len >= 400 && len < 480);
+    c.classList.toggle("danger", len >= 480);
+  }
+  renderFFBioPreview();
 }
 function insertBioTag(tag){
   const el = document.getElementById("ff-bio-text");
@@ -1546,6 +1675,24 @@ function insertBioTag(tag){
   el.focus();
   el.selectionStart = el.selectionEnd = start + tag.length;
   updateBioCharCount();
+}
+function renderFFBioPreview(){
+  const el = document.getElementById("ff-bio-text");
+  const prev = document.getElementById("ff-bio-preview");
+  if(!el || !prev) return;
+  const raw = el.value;
+  if(!raw.trim()){
+    prev.innerHTML = '<span class="ph">Your styled bio will appear here as you type...</span>';
+    return;
+  }
+  let html = escFF(raw).replace(/\n/g, "<br>");
+  html = html.replace(/\[b\]/gi, "<b>").replace(/\[\/b\]/gi, "</b>");
+  html = html.replace(/\[i\]/gi, "<i>").replace(/\[\/i\]/gi, "</i>");
+  html = html.replace(/\[([0-9A-Fa-f]{6})\]/g, '<span style="color:#$1">');
+  const opens = (html.match(/<span style/g) || []).length;
+  const closes = (html.match(/<\/span>/g) || []).length;
+  for(let i = 0; i < opens - closes; i++) html += "</span>";
+  prev.innerHTML = html;
 }
 async function verifyFFBioToken(){
   const tok = (document.getElementById("ff-bio-token")?.value || "").trim();
@@ -1562,7 +1709,7 @@ async function verifyFFBioToken(){
   card.style.display = "none";
   ed.style.display = "none";
   st.style.display = "block";
-  st.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="color:var(--gold)"></i> Verifying token with Garena server...';
+  st.innerHTML = '<div class="ff-scan-box"><span class="ff-scan-ring"></span><span class="ff-scan-text">Verifying token with Garena server...</span></div>';
   if(btn) btn.disabled = true;
   try{
     const r = await fetch("/api/ffbio/inspect", {
@@ -1580,7 +1727,9 @@ async function verifyFFBioToken(){
     document.getElementById("ff-bio-acc-meta").textContent = `UID: ${d.uid || "N/A"} • ${d.region || reg} • Lv.${d.level ?? "N/A"}`;
     document.getElementById("ff-bio-acc-cur").innerHTML = d.current_bio ? `<b style="color:var(--gold)">Current Bio:</b> ${escFF(d.current_bio)}` : '<span style="color:var(--muted)">No current bio fetched.</span>';
     card.style.display = "block";
+    card.classList.remove("active"); void card.offsetWidth; card.classList.add("active");
     ed.style.display = "block";
+    renderFFBioPreview();
   }catch(e){
     st.innerHTML = '<span style="color:var(--red)">Network error while verifying token.</span>';
   }finally{
@@ -1599,7 +1748,7 @@ async function saveFFLongBio(){
     return;
   }
   st.style.display = "block";
-  st.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="color:var(--gold)"></i> Updating bio directly on Garena server...';
+  st.innerHTML = '<div class="ff-scan-box"><span class="ff-scan-ring"></span><span class="ff-scan-text">Updating bio directly on Garena server...</span></div>';
   if(btn) btn.disabled = true;
   try{
     const r = await fetch("/api/ffbio/update", {
@@ -1632,17 +1781,15 @@ async function lookupFFPlayer(uidOverride){
   const reg = (document.getElementById("ff-region-select")?.value || "bd").trim();
   const st = document.getElementById("ff-status-box");
   const resEl = document.getElementById("ff-player-results");
-  const nameRes = document.getElementById("ff-name-results");
   const btn = document.getElementById("ff-uid-btn");
   if(!/^\d{8,11}$/.test(uid)){
     st.style.display = "block";
     st.innerHTML = '<span style="color:var(--red)"><i class="fa-solid fa-circle-exclamation"></i> Invalid UID! Please enter 8 to 11 digits.</span>';
     return;
   }
-  if(nameRes) nameRes.style.display = "none";
   resEl.style.display = "none";
   st.style.display = "block";
-  st.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="color:var(--gold)"></i> Fetching player profile, ban status, banner &amp; outfit...';
+  st.innerHTML = `<div class="ff-scan-box"><span class="ff-scan-ring"></span><span class="ff-scan-text">Scanning UID <b>${escFF(uid)}</b> &mdash; fetching profile, ban status, banner &amp; outfit...</span></div>`;
   if(btn) btn.disabled = true;
   try{
     const r = await fetch(`/api/ffinfo/player?uid=${encodeURIComponent(uid)}&region=${encodeURIComponent(reg)}`);
@@ -1717,51 +1864,6 @@ async function lookupFFPlayer(uidOverride){
     resEl.style.display = "block";
   }catch(e){
     st.innerHTML = '<span style="color:var(--red)"><i class="fa-solid fa-triangle-exclamation"></i> Network error while checking UID.</span>';
-  }finally{
-    if(btn) btn.disabled = false;
-  }
-}
-
-async function searchFFNickname(){
-  const nick = (document.getElementById("ff-name-input")?.value || "").trim();
-  const st = document.getElementById("ff-status-box");
-  const out = document.getElementById("ff-name-results");
-  const pRes = document.getElementById("ff-player-results");
-  const btn = document.getElementById("ff-name-btn");
-  if(nick.length < 2){
-    st.style.display = "block";
-    st.innerHTML = '<span style="color:var(--red)">Enter at least 2 characters.</span>';
-    return;
-  }
-  if(pRes) pRes.style.display = "none";
-  out.style.display = "none";
-  st.style.display = "block";
-  st.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="color:var(--gold)"></i> Searching players...';
-  if(btn) btn.disabled = true;
-  try{
-    const r = await fetch(`/api/ffinfo/search?nickname=${encodeURIComponent(nick)}`);
-    const d = await r.json();
-    if(!d.ok){
-      st.innerHTML = `<span style="color:var(--red)">${escFF(d.error || "Search failed")}</span>`;
-      return;
-    }
-    st.style.display = "none";
-    const list = d.results || [];
-    if(!list.length){
-      out.innerHTML = '<div class="card"><div style="font-size:12.5px;color:var(--muted)">No matching accounts found.</div></div>';
-    }else{
-      out.innerHTML = '<div class="card"><div class="card-head"><div class="card-ic"><i class="fa-solid fa-users"></i></div><div class="card-title">Matching Accounts (Tap to Inspect)</div></div><div style="display:flex;flex-direction:column;gap:8px">' +
-        list.map(a=>`<div class="ff-name-res" onclick="lookupFFPlayer('${escFF(a.uid)}')">
-          <div>
-            <div style="font-weight:800;font-size:13px;color:var(--gold2)">${escFF(a.nickname)}</div>
-            <div style="font:600 11px 'JetBrains Mono',monospace;color:var(--muted)">UID: ${escFF(a.uid)} &bull; ${escFF(a.region)} &bull; Lv.${escFF(a.level)}</div>
-          </div>
-          <span style="font-size:11px;color:var(--gold);font-weight:700">Inspect <i class="fa-solid fa-arrow-right"></i></span>
-        </div>`).join("") + '</div></div>';
-    }
-    out.style.display = "block";
-  }catch(e){
-    st.innerHTML = '<span style="color:var(--red)">Network error while searching nickname.</span>';
   }finally{
     if(btn) btn.disabled = false;
   }
