@@ -67,6 +67,7 @@
   --text:#fff7e6;
   --dim:#d6c5a6;
   --muted:#9f8966;
+  --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d6c5a6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
 
   --shadow-sm:0 4px 14px rgba(0,0,0,0.34);
   --shadow-md:0 14px 36px rgba(0,0,0,0.48);
@@ -109,6 +110,7 @@
     --text:#1c1409;
     --dim:#574630;
     --muted:#8a7860;
+    --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23574630' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
 
     --shadow-sm:0 2px 10px rgba(28,20,9,0.06);
     --shadow-md:0 10px 30px rgba(28,20,9,0.08),0 1px 3px rgba(28,20,9,0.04);
@@ -384,6 +386,7 @@ body{
   color:var(--dim);font-size:11.5px;margin-bottom:14px;
 }
 .notice i{color:var(--gold);flex-shrink:0}
+.prem-badge-ic{width:10px;height:10px;flex-shrink:0;display:block}
 
 .launch-btn{
   position:relative;overflow:hidden;
@@ -926,6 +929,22 @@ body{
 .ff-search-row{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
 .ff-search-row input{flex:1;min-width:170px}
 .ff-search-row select{width:130px}
+.ff-search-row input,.ff-search-row select{
+  padding:12px 14px;border-radius:13px;border:1px solid var(--line);
+  background:var(--input-bg);color:var(--text);font-size:13.5px;font-weight:600;outline:none;
+  transition:border-color .18s,box-shadow .18s,background-color .18s;
+}
+.ff-search-row input::placeholder{color:var(--muted);font-weight:500}
+.ff-search-row input:focus,.ff-search-row select:focus{
+  border-color:var(--gold);box-shadow:0 0 0 3.5px rgba(248,198,78,.15);
+}
+.ff-search-row select{
+  -webkit-appearance:none;-moz-appearance:none;appearance:none;
+  cursor:pointer;padding-right:30px;
+  background-image:var(--select-arrow);background-repeat:no-repeat;
+  background-position:right 11px center;background-size:13px;
+}
+.ff-search-row select::-ms-expand{display:none}
 
 /* Icon-affixed premium inputs */
 .ff-input-ic{position:relative;flex:1;min-width:170px;display:flex}
@@ -1167,7 +1186,7 @@ body{
       <div class="field" id="prem-bot-name-wrap" style="margin-bottom:12px">
         <label style="display:flex;align-items:center;justify-content:space-between;gap:8px">
           <span><i class="fa-solid fa-wand-magic-sparkles" style="margin-right:4px;color:var(--gold)"></i>Custom Bot Name (Optional)</span>
-          <span id="prem-bot-badge" style="font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(248,198,78,.15);color:var(--gold2);border:1px solid rgba(248,198,78,.35)">PREMIUM ONLY</span>
+          <span id="prem-bot-badge" style="display:inline-flex;align-items:center;gap:4px;font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(248,198,78,.15);color:var(--gold2);border:1px solid rgba(248,198,78,.35)">PREMIUM ONLY</span>
         </label>
         <input id="g-bot-name" type="text" maxlength="12" placeholder="Enter custom bot prefix (e.g. KING)" disabled>
       </div>
@@ -1956,7 +1975,8 @@ async function loadMe(){
       if(!d.is_premium) bnInp.value = "";
     }
     if(bnBadge){
-      bnBadge.innerText = d.is_premium ? "PREMIUM ACTIVE" : "PREMIUM ONLY";
+      const premIcon = '<svg class="prem-badge-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 17V8.5l4.5 4 4.5-6.5 4.5 6.5 4.5-4V17H3Z"/><rect x="3" y="17" width="18" height="3" rx="1"/><circle cx="12" cy="6.3" r="1.6"/></svg>';
+      bnBadge.innerHTML = d.is_premium ? (premIcon + "PREMIUM") : "PREMIUM ONLY";
       bnBadge.style.color = d.is_premium ? "var(--green)" : "var(--gold2)";
     }
     updateLaunchButton();
