@@ -658,6 +658,24 @@ body{
             </div>
             <button class="btn btn-gold" style="width:100%;justify-content:center" onclick="saveSiteSettings()"><i class="fa-solid fa-floppy-disk"></i> Save Site Settings</button>
             <div id="set-msg" class="msg"></div>
+            <div style="margin-top:16px;padding:14px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)">
+                <div style="font-size:12px;font-weight:800;color:var(--gold2);margin-bottom:6px">
+                    <i class="fa-solid fa-database" style="margin-right:6px"></i>Full Admin Backup &amp; Restore (JSON)
+                </div>
+                <div style="font-size:11.5px;color:var(--muted);margin-bottom:12px;line-height:1.45">
+                    Export all Admin data (Site Settings, Users, Credits, History, Coupons, Notices &amp; Saved Squads) into one JSON file, or import a backup JSON file to restore everything.
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                    <button type="button" class="btn btn-gold" onclick="exportFullBackup()">
+                        <i class="fa-solid fa-file-export"></i> Export Full Backup (.json)
+                    </button>
+                    <label class="btn" style="cursor:pointer;background:rgba(255,255,255,.06);border:1px solid var(--line2);color:var(--text)">
+                        <i class="fa-solid fa-file-import"></i> Import Backup (.json)
+                        <input id="backup-import-file" type="file" accept=".json,application/json" style="display:none" onchange="importFullBackup(this)">
+                    </label>
+                </div>
+                <div id="backup-msg" class="msg" style="margin-top:10px"></div>
+            </div>
         </div>
     </div>
 
@@ -1183,6 +1201,52 @@ setTimeout(_hideYtSkeleton, 3000);
     }catch(_){}
 })();
 checkSession().finally(_hideYtSkeleton);
+
+function exportFullBackup(){
+    const msg = document.getElementById("backup-msg");
+    if(msg){ msg.className = "msg"; msg.textContent = "Preparing backup JSON download..."; }
+    window.location.href = "/api/admin/backup/export";
+    setTimeout(()=>{
+        if(msg){ msg.className = "msg ok"; msg.textContent = "Full admin backup download started."; }
+    }, 600);
+}
+
+async function importFullBackup(input){
+    const msg = document.getElementById("backup-msg");
+    const file = input && input.files && input.files[0];
+    if(!file) return;
+    if(!confirm("This will restore Settings, Users, Coupons, Notices, and Squads from this JSON backup. Continue?")){
+        input.value = "";
+        return;
+    }
+    if(msg){ msg.className = "msg"; msg.textContent = "Restoring backup..."; }
+    try{
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const r = await fetch("/api/admin/backup/import", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(parsed)
+        });
+        const d = await r.json();
+        if(!d.ok){
+            if(msg){ msg.className = "msg err"; msg.textContent = d.error || "Import failed."; }
+            return;
+        }
+        const res = d.restored || {};
+        if(msg){
+            msg.className = "msg ok";
+            msg.textContent = `Restored! Settings: ${res.settings ? "Yes" : "No"}, Users: ${res.users || 0}, Coupons: ${res.coupons || 0}, Notices: ${res.notices || 0}, Squads: ${res.teams || 0}`;
+        }
+        if(typeof loadAll === "function") loadAll();
+        if(typeof loadSiteSettings === "function") loadSiteSettings();
+    }catch(e){
+        if(msg){ msg.className = "msg err"; msg.textContent = "Invalid JSON backup file."; }
+    }finally{
+        input.value = "";
+    }
+}
+
 </script>
 </body>
 </html>
