@@ -7237,6 +7237,119 @@ async def api_ffbio_update(request: aiohttp.web.Request):
     })
 
 
+
+
+async def api_admin_backup_export(request: aiohttp.web.Request):
+    s = _current_user(request)
+    if not s or not s.get("is_admin"):
+        return aiohttp.web.json_response({"ok": False, "error": "Unauthorized"}, status=401)
+
+    teams_dump = {}
+    if os.path.exists(TEAMS_DIR):
+        for fname in sorted(os.listdir(TEAMS_DIR)):
+            if not fname.endswith(".json"):
+                continue
+            fpath = os.path.join(TEAMS_DIR, fname)
+            try:
+                with open(fpath, "r", encoding="utf-8") as tf:
+                    teams_dump[fname] = json.load(tf)
+            except Exception:
+                pass
+
+    clan_hist = {}
+    try:
+        clan_hist = load_clan_history()
+    except Exception:
+        clan_hist = {}
+
+    payload = {
+        "format": "shakib-premium-full-backup-v1",
+        "exported_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "settings": load_settings(),
+        "users": load_users(),
+        "coupons": load_coupons(),
+        "notices": load_notices(),
+        "clan_history": clan_hist,
+        "teams": teams_dump,
+    }
+    ts_name = time.strftime("%Y%m%d-%H%M%S", time.gmtime())
+    body = json.dumps(payload, indent=2, ensure_ascii=False)
+    return aiohttp.web.Response(
+        text=body,
+        content_type="application/json",
+        headers={
+            "Content-Disposition": f'attachment; filename="shakib-admin-backup-{ts_name}.json"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+async def api_admin_backup_import(request: aiohttp.web.Request):
+    s = _current_user(request)
+    if not s or not s.get("is_admin"):
+        return aiohttp.web.json_response({"ok": False, "error": "Unauthorized"}, status=401)
+
+    try:
+        raw = await request.json()
+    except Exception:
+        return aiohttp.web.json_response({"ok": False, "error": "Invalid JSON file."}, status=400)
+
+    if isinstance(raw, dict) and isinstance(raw.get("backup"), dict):
+        data = raw["backup"]
+    elif isinstance(raw, dict):
+        data = raw
+    else:
+        return aiohttp.web.json_response({"ok": False, "error": "Invalid backup structure."}, status=400)
+
+    known_keys = {"settings", "users", "coupons", "notices", "clan_history", "teams"}
+    if not any(k in data for k in known_keys):
+        return aiohttp.web.json_response({"ok": False, "error": "No valid admin backup sections found in JSON."}, status=400)
+
+    restored = {"settings": False, "users": 0, "coupons": 0, "notices": 0, "teams": 0, "clan_history": 0}
+
+    if isinstance(data.get("settings"), dict):
+        merged = dict(DEFAULT_SITE_SETTINGS)
+        merged.update(data["settings"])
+        save_settings(merged)
+        restored["settings"] = True
+
+    if isinstance(data.get("users"), dict):
+        save_users(data["users"])
+        restored["users"] = len(data["users"])
+
+    if isinstance(data.get("coupons"), dict):
+        save_coupons(data["coupons"])
+        restored["coupons"] = len(data["coupons"])
+
+    if isinstance(data.get("notices"), list):
+        save_notices(data["notices"])
+        restored["notices"] = len(data["notices"])
+
+    if isinstance(data.get("clan_history"), dict):
+        try:
+            save_clan_history(data["clan_history"])
+            restored["clan_history"] = len(data["clan_history"])
+        except Exception:
+            pass
+
+    if isinstance(data.get("teams"), dict):
+        os.makedirs(TEAMS_DIR, exist_ok=True)
+        cnt = 0
+        for fname, tdata in data["teams"].items():
+            safe_name = os.path.basename(str(fname or "").strip())
+            if not safe_name.endswith(".json") or not isinstance(tdata, dict):
+                continue
+            try:
+                with open(os.path.join(TEAMS_DIR, safe_name), "w", encoding="utf-8") as tf:
+                    json.dump(tdata, tf, indent=2, ensure_ascii=False)
+                cnt += 1
+            except Exception:
+                pass
+        restored["teams"] = cnt
+
+    return aiohttp.web.json_response({"ok": True, "restored": restored})
+
+
 def create_web_app() -> aiohttp.web.Application:
     try:
         _st = load_settings()
@@ -7310,6 +7423,8 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_get("/api/settings", api_public_settings)
     app.router.add_get("/api/admin/settings", api_admin_get_settings)
     app.router.add_post("/api/admin/settings", api_admin_save_settings)
+    app.router.add_get("/api/admin/backup/export", api_admin_backup_export)
+    app.router.add_post("/api/admin/backup/import", api_admin_backup_import)
     app.router.add_get("/api/ffinfo/player", api_ffinfo_player)
     app.router.add_get("/api/ffinfo/image", api_ffinfo_image)
     app.router.add_get("/api/ffinfo/search", api_ffinfo_search)
