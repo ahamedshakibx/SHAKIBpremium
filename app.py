@@ -3288,6 +3288,7 @@ import reqClan_pb2
 import infoClan_pb2
 from message_ids import MESSAGE_ID_TO_NAME
 from guest_generator import AccountGenerator, build_login_and_data_payloads
+import premium_guest_gen
 
 # ==================== CONFIGURATION ====================
 CURRENT_DIR = os.path.dirname(os.path.abspath(globals().get('__file__', sys.argv[0]) if globals().get('__file__') else sys.argv[0]))
@@ -3724,6 +3725,7 @@ def save_notices(notices: list):
 DEFAULT_SITE_SETTINGS = {
     "app_name": "SHAKIB PREMIUM",
     "app_tagline": "Royal Squad Hub",
+    "bot_bio": "",
     "signup_credits": 12,
     "telegram_url": "https://t.me/ur_shakib",
     "telegram_handle": "@Ahamed_Shakibx",
@@ -5273,7 +5275,7 @@ async def account_loop_guest(uid: str, password: str, region_override: Optional[
 
 
 # ==================== FOUR-ACCOUNT SQUAD CREATION ====================
-async def create_four_accounts(region: str, clan_id: str, count: int = 4, password_prefix: str = "Shakib", owner_username: Optional[str] = None, launch_id: Optional[str] = None, custom_accounts: Optional[list] = None, target_matches: int = 0, bot_name_prefix: str = ""):
+async def create_four_accounts(region: str, clan_id: str, count: int = 4, password_prefix: str = "Shakib", owner_username: Optional[str] = None, launch_id: Optional[str] = None, custom_accounts: Optional[list] = None, target_matches: int = 0, bot_name_prefix: str = "", generator_mode: str = "default"):
     bot_state.creating = True
     bot_state.create_progress = []
     bot_state.create_meta = {
@@ -5324,17 +5326,44 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
                 if str(ca.get("uid", "")).strip() and str(ca.get("password", "")).strip()
             ]
         else:
-            # Generate accounts via AccountGenerator in executor (Active mode: Level 2, 48 EXP)
-            accounts = await loop.run_in_executor(
-                None,
-                lambda: AccountGenerator.generate_batch(
-                    count=count,
-                    region=region,
-                    prefix=(str(bot_name_prefix).strip()[:12] if str(bot_name_prefix or "").strip() else "Sʜᴀᴋɪʙ"),
-                    active_mode=True,
-                    callback=_prog
+            _gen_prefix = (str(bot_name_prefix).strip()[:12] if str(bot_name_prefix or "").strip() else "Sʜᴀᴋɪʙ")
+            _bot_bio = str(load_settings().get("bot_bio") or "").strip()[:200]
+            if str(generator_mode or "default").lower() == "premium":
+                accounts = await loop.run_in_executor(
+                    None,
+                    lambda: premium_guest_gen.generate_premium_batch(
+                        count=count,
+                        region=region,
+                        prefix=_gen_prefix,
+                        bot_bio=_bot_bio,
+                        callback=_prog,
+                    )
                 )
-            )
+            else:
+                # Generate accounts via AccountGenerator in executor (Active mode: Level 2, 48 EXP)
+                accounts = await loop.run_in_executor(
+                    None,
+                    lambda: AccountGenerator.generate_batch(
+                        count=count,
+                        region=region,
+                        prefix=_gen_prefix,
+                        active_mode=True,
+                        callback=_prog
+                    )
+                )
+                if _bot_bio and accounts:
+                    def _apply_default_bios():
+                        s_bio = premium_guest_gen._make_session()
+                        try:
+                            for _a in accounts:
+                                _jwt = _a.get("jwt_token") or _a.get("token")
+                                _su = _a.get("server_url")
+                                if _jwt and _su:
+                                    premium_guest_gen.apply_bio(s_bio, _jwt, _su, "OB55", _bot_bio)
+                        finally:
+                            try: s_bio.close()
+                            except Exception: pass
+                    await loop.run_in_executor(None, _apply_default_bios)
 
         if not accounts:
             _prog("❌ Account generation failed. Please try again.")
@@ -5932,6 +5961,7 @@ async def api_start_guild(request):
     count = len(custom_accounts) if custom_accounts else max(1, min(_max_bots, int(body.get("count", 4))))
     target_matches = max(0, min(5000, int(body.get("target_matches", 0) or 0)))
     bot_name_raw = str(body.get("bot_name") or "").strip()[:12]
+    generator_mode = "premium" if str(body.get("generator_mode") or "default").strip().lower() == "premium" else "default"
     region = str(body.get("region", "BD")).upper()
     if not guild_id:
         return aiohttp.web.json_response({"ok": False, "error": "Guild / Clan ID is required"})
@@ -5958,7 +5988,8 @@ async def api_start_guild(request):
         owner_username=s["username"], launch_id=launch_id,
         custom_accounts=custom_accounts or None,
         target_matches=target_matches,
-        bot_name_prefix=bot_name_prefix
+        bot_name_prefix=bot_name_prefix,
+        generator_mode=generator_mode
     ))
     return aiohttp.web.json_response({"ok": True, "credits_left": u["credits"]})
 
@@ -6830,6 +6861,8 @@ async def api_admin_save_settings(request):
         cur["app_name"] = str(body["app_name"]).strip()[:60]
     if "app_tagline" in body and str(body["app_tagline"]).strip():
         cur["app_tagline"] = str(body["app_tagline"]).strip()[:80]
+    if "bot_bio" in body:
+        cur["bot_bio"] = str(body["bot_bio"] or "").strip()[:200]
     if "signup_credits" in body:
         try:
             cur["signup_credits"] = max(0, min(1000000, int(body["signup_credits"])))
@@ -6897,6 +6930,313 @@ async def api_admin_save_settings(request):
 
 
 # ==================== WEB APPLICATION INITIALIZATION ====================
+
+# ---------------------------------------------------------------------------
+# Free Fire Player Info / Ban Check / Banner & Outfit Proxy APIs
+# ---------------------------------------------------------------------------
+FFINFO_VALID_REGIONS = {"ind", "sg", "br", "ru", "id", "tw", "us", "vn", "th", "me", "pk", "cis", "bd", "na"}
+FFINFO_PLAYER_URL = "https://info.killersharmabot.online/player-info?uid={uid}"
+FFINFO_BANCHECK_URL = "https://info.killersharmabot.online/bancheck?uid={uid}"
+FFINFO_REGION_URL = "https://region-check-six.vercel.app/?uid={uid}"
+FFINFO_BANNER_URL = "http://new-banner-api.vercel.app/profile?uid={uid}"
+FFINFO_OUTFIT_URL = "https://ff-info-api-seven.vercel.app/accinfo?uid={uid}"
+FFINFO_SEARCH_URL = "https://ffsearchapis.vercel.app/name?nickname={nickname}"
+FFINFO_BANCHECK_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+    "authority": "ff.garena.com",
+    "accept-language": "en-GB,en-US;q=0.9,en;q=0.8",
+    "referer": "https://ff.garena.com/en/support/",
+    "x-requested-with": "B6FksShzIgjfrYImLpTsadjS86sddhFH",
+}
+
+
+def _ff_safe_get(data, *keys, default="N/A"):
+    try:
+        cur = data
+        for k in keys:
+            cur = cur[k]
+        return default if cur is None or cur == "" else cur
+    except (KeyError, TypeError, IndexError):
+        return default
+
+
+def _ff_fmt_ts(ts):
+    try:
+        ts_int = int(ts)
+        if ts_int <= 0:
+            return "N/A"
+        return datetime.utcfromtimestamp(ts_int).strftime("%d %b %Y, %H:%M")
+    except Exception:
+        return "N/A"
+
+
+async def api_ffinfo_player(request: aiohttp.web.Request):
+    uid = (request.query.get("uid") or "").strip()
+    region = (request.query.get("region") or "bd").strip().lower()
+    if region not in FFINFO_VALID_REGIONS:
+        region = "bd"
+    if not (uid.isdigit() and 8 <= len(uid) <= 11):
+        return aiohttp.web.json_response({"ok": False, "error": "Invalid UID! UID must be 8-11 digits."}, status=400)
+
+    async def _get_json(client, url, headers=None, timeout=15.0):
+        try:
+            r = await client.get(url, headers=headers, timeout=timeout)
+            if r.status_code == 200:
+                return r.json()
+        except Exception:
+            pass
+        return None
+
+    async with httpx.AsyncClient(follow_redirects=True) as client:
+        p_data, ban_data, reg_data = await asyncio.gather(
+            _get_json(client, FFINFO_PLAYER_URL.format(uid=uid), timeout=15.0),
+            _get_json(client, FFINFO_BANCHECK_URL.format(uid=uid), headers=FFINFO_BANCHECK_HEADERS, timeout=10.0),
+            _get_json(client, FFINFO_REGION_URL.format(uid=uid), timeout=10.0),
+        )
+
+    if not isinstance(p_data, dict):
+        return aiohttp.web.json_response({"ok": False, "error": "Player info API did not respond. Please try again."}, status=502)
+
+    account, captain, guild, credit, pet, profile, social = {}, {}, {}, {}, {}, {}, {}
+    clothes = []
+    if "basicInfo" in p_data:
+        account = p_data.get("basicInfo") or {}
+        captain = p_data.get("captainBasicInfo") or {}
+        guild = p_data.get("clanBasicInfo") or {}
+        credit = p_data.get("creditScoreInfo") or {}
+        pet = p_data.get("petInfo") or {}
+        profile = p_data.get("profileInfo") or {}
+        social = p_data.get("socialInfo") or {}
+        clothes = profile.get("cosmeticItems") or []
+        member_num = _ff_safe_get(guild, "currentMembers")
+        credit_score = _ff_safe_get(credit, "score")
+        bio = _ff_safe_get(social, "socialHighlight", default="No Bio")
+        pet_id = _ff_safe_get(pet, "petId")
+    elif "player_info" in p_data:
+        pl = p_data.get("player_info") or {}
+        account = pl.get("basicInfo") or {}
+        profile = pl.get("profileInfo") or {}
+        captain = pl.get("captainBasicInfo") or {}
+        guild = pl.get("clanBasicInfo") or {}
+        credit = p_data.get("creditScoreInfo") or {}
+        pet = p_data.get("petInfo") or {}
+        social = pl.get("socialInfo") or {}
+        clothes = profile.get("clothes") or []
+        member_num = _ff_safe_get(guild, "memberNum")
+        credit_score = _ff_safe_get(credit, "creditScore")
+        bio = _ff_safe_get(social, "signature", default="No Bio")
+        pet_id = _ff_safe_get(pet, "id")
+    elif "AccountInfo" in p_data:
+        account = p_data.get("AccountInfo") or {}
+        profile = p_data.get("AccountProfileInfo") or {}
+        captain = p_data.get("CaptainInfo") or {}
+        guild = p_data.get("GuildInfo") or {}
+        credit = p_data.get("CreditScoreInfo") or {}
+        pet = p_data.get("PetInfo") or {}
+        social = p_data.get("SocialInfo") or {}
+        clothes = profile.get("clothes") or []
+        member_num = _ff_safe_get(guild, "memberNum")
+        credit_score = _ff_safe_get(credit, "creditScore")
+        bio = _ff_safe_get(social, "signature", default="No Bio")
+        pet_id = _ff_safe_get(pet, "id")
+    else:
+        return aiohttp.web.json_response({"ok": False, "error": "Player not found or unsupported API format."}, status=404)
+
+    nickname = _ff_safe_get(account, "nickname", default="Unknown")
+    if nickname == "Unknown" and isinstance(reg_data, dict) and reg_data.get("nickname"):
+        nickname = str(reg_data.get("nickname"))
+
+    reg_resp = _ff_safe_get(account, "region", default="")
+    if (not reg_resp or reg_resp == "N/A") and isinstance(reg_data, dict) and reg_data.get("region"):
+        reg_resp = str(reg_data.get("region"))
+    if not reg_resp or reg_resp == "N/A":
+        reg_resp = region.upper()
+
+    is_banned = None
+    ban_period = 0
+    if isinstance(ban_data, dict) and isinstance(ban_data.get("data"), dict):
+        try:
+            ban_period = int(ban_data["data"].get("period", 0) or 0)
+            is_banned = ban_period != 0
+        except Exception:
+            is_banned = None
+
+    return aiohttp.web.json_response({
+        "ok": True,
+        "uid": uid,
+        "basic": {
+            "nickname": str(nickname),
+            "level": _ff_safe_get(account, "level"),
+            "exp": _ff_safe_get(account, "exp"),
+            "region": str(reg_resp).upper(),
+            "liked": _ff_safe_get(account, "liked"),
+            "credit_score": credit_score,
+            "title": _ff_safe_get(account, "title"),
+            "bio": str(bio),
+            "release_version": _ff_safe_get(account, "releaseVersion"),
+            "max_rank": _ff_safe_get(account, "maxRank"),
+            "ranking_points": _ff_safe_get(account, "rankingPoints"),
+            "cs_max_rank": _ff_safe_get(account, "csMaxRank"),
+            "cs_ranking_points": _ff_safe_get(account, "csRankingPoints"),
+            "created_at": _ff_fmt_ts(_ff_safe_get(account, "createAt", default=0)),
+            "last_login_at": _ff_fmt_ts(_ff_safe_get(account, "lastLoginAt", default=0)),
+            "avatar_id": _ff_safe_get(profile, "avatarId"),
+            "banner_id": _ff_safe_get(account, "bannerId"),
+            "badge_id": _ff_safe_get(account, "badgeId"),
+        },
+        "ban": {
+            "is_banned": is_banned,
+            "period": ban_period,
+            "status_text": "Unknown" if is_banned is None else ("Banned" if is_banned else "Not Banned"),
+        },
+        "guild": {
+            "name": _ff_safe_get(guild, "clanName", default="None"),
+            "id": _ff_safe_get(guild, "clanId"),
+            "level": _ff_safe_get(guild, "clanLevel"),
+            "members": member_num,
+            "captain_name": _ff_safe_get(captain, "nickname"),
+            "captain_uid": _ff_safe_get(captain, "accountId"),
+            "captain_level": _ff_safe_get(captain, "level"),
+            "captain_br_points": _ff_safe_get(captain, "rankingPoints"),
+        },
+        "pet": {
+            "id": pet_id,
+            "level": _ff_safe_get(pet, "level"),
+            "exp": _ff_safe_get(pet, "exp"),
+        },
+        "clothes": [str(c) for c in (clothes or [])[:8]],
+        "banner_url": f"/api/ffinfo/image?type=banner&uid={uid}",
+        "outfit_url": f"/api/ffinfo/image?type=outfit&uid={uid}",
+    })
+
+
+async def api_ffinfo_image(request: aiohttp.web.Request):
+    uid = (request.query.get("uid") or "").strip()
+    img_type = (request.query.get("type") or "banner").strip().lower()
+    if not (uid.isdigit() and 8 <= len(uid) <= 11):
+        return aiohttp.web.Response(status=400, text="Invalid UID")
+    url = FFINFO_OUTFIT_URL.format(uid=uid) if img_type == "outfit" else FFINFO_BANNER_URL.format(uid=uid)
+    timeout = 45.0 if img_type == "outfit" else 25.0
+    try:
+        async with httpx.AsyncClient(follow_redirects=True) as client:
+            r = await client.get(url, timeout=timeout)
+            if r.status_code == 200 and r.content:
+                ct = r.headers.get("content-type", "image/png")
+                if not ct.startswith("image/"):
+                    ct = "image/png"
+                return aiohttp.web.Response(
+                    body=r.content,
+                    content_type=ct,
+                    headers={"Cache-Control": "public, max-age=300"},
+                )
+    except Exception:
+        pass
+    return aiohttp.web.Response(status=404, text="Image unavailable")
+
+
+async def api_ffinfo_search(request: aiohttp.web.Request):
+    nickname = (request.query.get("nickname") or "").strip()
+    if len(nickname) < 2:
+        return aiohttp.web.json_response({"ok": False, "error": "Enter at least 2 characters."}, status=400)
+    try:
+        async with httpx.AsyncClient(follow_redirects=True) as client:
+            r = await client.get(FFINFO_SEARCH_URL, params={"nickname": nickname}, timeout=15.0)
+            if r.status_code == 200:
+                raw = r.json()
+                results = []
+                if isinstance(raw, list):
+                    for acc in raw[:10]:
+                        results.append({
+                            "nickname": str(acc.get("nickname") or "Unknown"),
+                            "uid": str(acc.get("accountId") or ""),
+                            "level": acc.get("level", "N/A"),
+                            "region": str(acc.get("region") or "N/A").upper(),
+                            "last_login": _ff_fmt_ts(acc.get("lastLogin", 0)),
+                        })
+                return aiohttp.web.json_response({"ok": True, "results": results})
+    except Exception:
+        pass
+    return aiohttp.web.json_response({"ok": False, "error": "Nickname search API unavailable right now."}, status=502)
+
+
+
+
+async def api_ffbio_inspect(request: aiohttp.web.Request):
+    try:
+        body = await request.json()
+    except Exception:
+        return aiohttp.web.json_response({"ok": False, "error": "Invalid JSON body."}, status=400)
+    access_token = str(body.get("access_token") or "").strip()
+    region = str(body.get("region") or "BD").strip().upper()
+    if not access_token:
+        return aiohttp.web.json_response({"ok": False, "error": "Access Token is required."}, status=400)
+
+    loop = asyncio.get_running_loop()
+    res = await loop.run_in_executor(None, lambda: premium_guest_gen.login_with_access_token(access_token, region=region))
+    if not res.get("ok"):
+        return aiohttp.web.json_response({"ok": False, "error": res.get("error") or "Token verification failed."}, status=400)
+
+    uid = str(res.get("uid") or "").strip()
+    nickname = "Verified Account"
+    level = "N/A"
+    reg_out = res.get("region") or region
+    current_bio = ""
+    if uid.isdigit():
+        try:
+            async with httpx.AsyncClient(follow_redirects=True) as client:
+                r = await client.get(FFINFO_PLAYER_URL.format(uid=uid), timeout=10.0)
+                if r.status_code == 200:
+                    pdata = r.json()
+                    acct = pdata.get("basicInfo") or (pdata.get("player_info") or {}).get("basicInfo") or pdata.get("AccountInfo") or {}
+                    soc = pdata.get("socialInfo") or (pdata.get("player_info") or {}).get("socialInfo") or pdata.get("SocialInfo") or {}
+                    if acct.get("nickname"):
+                        nickname = str(acct.get("nickname"))
+                    if acct.get("level") is not None:
+                        level = acct.get("level")
+                    if acct.get("region"):
+                        reg_out = str(acct.get("region")).upper()
+                    current_bio = str(soc.get("socialHighlight") or soc.get("signature") or "")
+        except Exception:
+            pass
+
+    return aiohttp.web.json_response({
+        "ok": True,
+        "uid": uid,
+        "nickname": nickname,
+        "level": level,
+        "region": reg_out,
+        "platform": res.get("platform", 4),
+        "current_bio": current_bio,
+    })
+
+
+async def api_ffbio_update(request: aiohttp.web.Request):
+    try:
+        body = await request.json()
+    except Exception:
+        return aiohttp.web.json_response({"ok": False, "error": "Invalid JSON body."}, status=400)
+    access_token = str(body.get("access_token") or "").strip()
+    bio = str(body.get("bio") or "").strip()
+    region = str(body.get("region") or "BD").strip().upper()
+    if not access_token:
+        return aiohttp.web.json_response({"ok": False, "error": "Access Token is required."}, status=400)
+    if not bio:
+        return aiohttp.web.json_response({"ok": False, "error": "Please enter your new bio text."}, status=400)
+
+    loop = asyncio.get_running_loop()
+    res = await loop.run_in_executor(None, lambda: premium_guest_gen.update_bio_with_access_token(access_token, bio, region=region))
+    if not res.get("ok"):
+        return aiohttp.web.json_response({"ok": False, "error": res.get("error") or "Failed to update bio."}, status=400)
+
+    return aiohttp.web.json_response({
+        "ok": True,
+        "uid": res.get("uid", ""),
+        "region": res.get("region", region),
+        "bio": res.get("bio", bio),
+    })
+
+
 def create_web_app() -> aiohttp.web.Application:
     try:
         _st = load_settings()
@@ -6970,6 +7310,11 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_get("/api/settings", api_public_settings)
     app.router.add_get("/api/admin/settings", api_admin_get_settings)
     app.router.add_post("/api/admin/settings", api_admin_save_settings)
+    app.router.add_get("/api/ffinfo/player", api_ffinfo_player)
+    app.router.add_get("/api/ffinfo/image", api_ffinfo_image)
+    app.router.add_get("/api/ffinfo/search", api_ffinfo_search)
+    app.router.add_post("/api/ffbio/inspect", api_ffbio_inspect)
+    app.router.add_post("/api/ffbio/update", api_ffbio_update)
 
     return app
 
